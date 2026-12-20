@@ -1,0 +1,89 @@
+<resources>
+  <color name="splashscreen_background">#102F2C</color>
+  <color name="iconBackground">#102F2C</color>
+  <color name="colorPrimary">#023c69</color>
+
+  <!-- Peach System (Light default, overridden in values-night) -->
+  <color name="widget_peach_system_bg_canvas">#FFF4EC</color>
+  <color name="widget_peach_system_bg_subtle">#FDE4D5</color>
+  <color name="widget_peach_system_text_primary">#392620</color>
+  <color name="widget_peach_system_text_secondary">#76574E</color>
+  <color name="widget_peach_system_text_muted">#87675D</color>
+  <color name="widget_peach_system_hairline">#EFD7CC</color>
+  <color name="widget_peach_system_input_border_idle">#A98274</color>
+  <color name="widget_peach_system_accent">#C96E59</color>
+  <color name="widget_peach_system_accent_soft">#F8D3C2</color>
+  <color name="widget_peach_system_urgency_normal">#A78377</color>
+  <color name="widget_peach_system_urgency_high">#C8792F</color>
+  <color name="widget_peach_system_urgency_urgent">#C44F48</color>
+
+  <!-- Mint System (Light default, overridden in values-night) -->
+  <color name="widget_mint_system_bg_canvas">#EFF9F3</color>
+  <color name="widget_mint_system_bg_subtle">#DCEFE4</color>
+  <color name="widget_mint_system_text_primary">#20352A</color>
+  <color name="widget_mint_system_text_secondary">#587064</color>
+  <color name="widget_mint_system_text_muted">#597266</color>
+  <color name="widget_mint_system_hairline">#D2E7DA</color>
+  <color name="widget_mint_system_input_border_idle">#6F927F</color>
+  <color name="widget_mint_system_accent">#4D8B68</color>
+  <color name="widget_mint_system_accent_soft">#CDE8D7</color>
+  <color name="widget_mint_system_urgency_normal">#6F927F</color>
+  <color name="widget_mint_system_urgency_high">#C78335</color>
+  <color name="widget_mint_system_urgency_urgent">#C95555</color>
+
+  <!-- Peach Light (pinned) -->
+  <color name="widget_peach_light_bg_canvas">#FFF4EC</color>
+  <color name="widget_peach_light_bg_subtle">#FDE4D5</color>
+  <color name="widget_peach_light_text_primary">#392620</color>
+  <color name="widget_peach_light_text_secondary">#76574E</color>
+  <color name="widget_peach_light_text_muted">#87675D</color>
+  <color name="widget_peach_light_hairline">#EFD7CC</color>
+  <color name="widget_peach_light_input_border_idle">#A98274</color>
+  <color name="widget_peach_light_accent">#C96E59</color>
+  <color name="widget_peach_light_accent_soft">#F8D3C2</color>
+  <color name="widget_peach_light_urgency_normal">#A78377</color>
+  <color name="widget_peach_light_urgency_high">#C8792F</color>
+  <color name="widget_peach_light_urgency_urgent">#C44F48</color>
+
+  <!-- Peach Dark (pinned) -->
+  <color name="widget_peach_dark_bg_canvas">#2A1F1D</color>
+  <color name="widget_peach_dark_bg_subtle">#49332E</color>
+  <color name="widget_peach_dark_text_primary">#FFF2EA</color>
+  <color name="widget_peach_dark_text_secondary">#D9B8AA</color>
+  <color name="widget_peach_dark_text_muted">#AB877A</color>
+  <color name="widget_peach_dark_hairline">#4A3530</color>
+  <color name="widget_peach_dark_input_border_idle">#84645A</color>
+  <color name="widget_peach_dark_accent">#F1A38C</color>
+  <color name="widget_peach_dark_accent_soft">#54362F</color>
+  <color name="widget_peach_dark_urgency_normal">#AB877A</color>
+  <color name="widget_peach_dark_urgency_high">#F0B563</color>
+  <color name="widget_peach_dark_urgency_urgent">#F0847D</color>
+
+  <!-- Mint Light (pinned) -->
+  <color name="widget_mint_light_bg_canvas">#EFF9F3</color>
+  <color name="widget_mint_light_bg_subtle">#DCEFE4</color>
+  <color name="widget_mint_light_text_primary">#20352A</color>
+  <color name="widget_mint_light_text_secondary">#587064</color>
+  <color name="widget_mint_light_text_muted">#597266</color>
+  <color name="widget_mint_light_hairline">#D2E7DA</color>
+  <color name="widget_mint_light_input_border_idle">#6F927F</color>
+  <color name="widget_mint_light_accent">#4D8B68</color>
+  <color name="widget_mint_light_accent_soft">#CDE8D7</color>
+  <color name="widget_mint_light_urgency_normal">#6F927F</color>
+  <color name="widget_mint_light_urgency_high">#C78335</color>
+  <color name="widget_mint_light_urgency_urgent">#C95555</color>
+
+  <!-- Mint Dark (pinned) -->
+  <color name="widget_mint_dark_bg_canvas">#18251F</color>
+  <color name="widget_mint_dark_bg_subtle">#2A4135</color>
+  <color name="widget_mint_dark_text_primary">#EFFBF3</color>
+  <color name="widget_mint_dark_text_secondary">#B4D2C1</color>
+  <color name="widget_mint_dark_text_muted">#86A994</color>
+  <color name="widget_mint_dark_hairline">#2F473A</color>
+  <color name="widget_mint_dark_input_border_idle">#557866</color>
+  <color name="widget_mint_dark_accent">#81C59A</color>
+  <color name="widget_mint_dark_accent_soft">#31513F</color>
+  <color name="widget_mint_dark_urgency_normal">#86A994</color>
+  <color name="widget_mint_dark_urgency_high">#EDB15E</color>
+  <color name="widget_mint_dark_urgency_urgent">#EF827B</color>
+</resources>

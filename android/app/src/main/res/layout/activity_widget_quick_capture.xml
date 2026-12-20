@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/quick_capture_backdrop"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="#58161513"
+  android:clickable="true"
+  android:focusable="true">
+
+  <LinearLayout
+    android:id="@+id/quick_capture_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginBottom="14dp"
+    android:background="@drawable/widget_bg_peach_system"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="16dp">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="bottom"
+      android:orientation="horizontal">
+
+      <EditText
+        android:id="@+id/quick_capture_input"
+        style="@style/WidgetTaskText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="@null"
+        android:gravity="bottom|start"
+        android:hint="@string/widget_placeholder"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="textCapSentences|textMultiLine"
+        android:maxLines="3"
+        android:minHeight="44dp"
+        android:paddingVertical="10dp"
+        android:textColor="@color/widget_peach_system_text_primary"
+        android:textColorHint="@color/widget_peach_system_text_muted"
+        android:textSize="16sp" />
+
+      <TextView
+        android:id="@+id/quick_capture_add_btn"
+        style="@style/WidgetMetaText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="bottom|center_horizontal"
+        android:minHeight="44dp"
+        android:minWidth="44dp"
+        android:paddingBottom="12dp"
+        android:paddingStart="12dp"
+        android:text="@string/widget_add_action"
+        android:textColor="@color/widget_peach_system_text_muted"
+        android:textSize="14sp" />
+    </LinearLayout>
+
+    <ImageView
+      android:id="@+id/quick_capture_border"
+      android:layout_width="match_parent"
+      android:layout_height="1.5dp"
+      android:contentDescription="@null"
+      android:scaleType="fitXY"
+      android:src="@drawable/widget_input_border_focus_peach_system" />
+
+    <LinearLayout
+      android:id="@+id/quick_capture_meta_row"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="10dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <LinearLayout
+        android:id="@+id/quick_capture_urgency_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp">
+
+        <View
+          android:id="@+id/quick_capture_urgency_dot"
+          android:layout_width="8dp"
+          android:layout_height="8dp" />
+
+        <TextView
+          android:id="@+id/quick_capture_urgency_label"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="6dp"
+          android:text="@string/widget_urgency_normal"
+          android:textColor="@color/widget_peach_system_text_secondary"
+          android:textSize="13sp" />
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/quick_capture_deadline_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginStart="8dp"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp">
+
+        <ImageView
+          android:id="@+id/quick_capture_deadline_icon"
+          android:layout_width="14dp"
+          android:layout_height="14dp"
+          android:contentDescription="@null"
+          android:src="@drawable/ic_widget_calendar" />
+
+        <TextView
+          android:id="@+id/quick_capture_deadline_label"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="6dp"
+          android:text="@string/widget_no_deadline"
+          android:textColor="@color/widget_peach_system_text_secondary"
+          android:textSize="13sp" />
+      </LinearLayout>
+    </LinearLayout>
+
+    <HorizontalScrollView
+      android:id="@+id/quick_capture_deadline_presets"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:overScrollMode="never"
+      android:scrollbars="none"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:id="@+id/quick_capture_preset_today"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="30dp"
+          android:clickable="true"
+          android:focusable="false"
+          android:gravity="center"
+          android:paddingHorizontal="12dp"
+          android:text="@string/widget_deadline_today"
+          android:textColor="@color/widget_peach_system_text_primary"
+          android:textSize="12.5sp" />
+
+        <TextView
+          android:id="@+id/quick_capture_preset_tomorrow"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="30dp"
+          android:layout_marginStart="8dp"
+          android:clickable="true"
+          android:focusable="false"
+          android:gravity="center"
+          android:paddingHorizontal="12dp"
+          android:text="@string/widget_deadline_tomorrow"
+          android:textColor="@color/widget_peach_system_text_primary"
+          android:textSize="12.5sp" />
+
+        <TextView
+          android:id="@+id/quick_capture_preset_pick"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="30dp"
+          android:layout_marginStart="8dp"
+          android:clickable="true"
+          android:focusable="false"
+          android:gravity="center"
+          android:paddingHorizontal="12dp"
+          android:text="@string/widget_deadline_pick"
+          android:textColor="@color/widget_peach_system_text_primary"
+          android:textSize="12.5sp" />
+
+        <TextView
+          android:id="@+id/quick_capture_preset_clear"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="30dp"
+          android:layout_marginStart="8dp"
+          android:clickable="true"
+          android:focusable="false"
+          android:gravity="center"
+          android:paddingHorizontal="12dp"
+          android:text="@string/widget_deadline_clear"
+          android:textColor="@color/widget_peach_system_urgency_urgent"
+          android:textSize="12.5sp"
+          android:visibility="gone" />
+      </LinearLayout>
+    </HorizontalScrollView>
+
+    <LinearLayout
+      android:id="@+id/quick_capture_edit_actions"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="12dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:id="@+id/quick_capture_remove_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp">
+
+        <ImageView
+          android:id="@+id/quick_capture_remove_icon"
+          android:layout_width="15dp"
+          android:layout_height="15dp"
+          android:contentDescription="@null"
+          android:src="@drawable/ic_widget_trash" />
+
+        <TextView
+          android:id="@+id/quick_capture_remove_label"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="6dp"
+          android:text="@string/widget_remove_action"
+          android:textColor="@color/widget_peach_system_urgency_urgent"
+          android:textSize="13.5sp" />
+      </LinearLayout>
+
+      <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+      <TextView
+        android:id="@+id/quick_capture_save_btn"
+        style="@style/WidgetMetaText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="false"
+        android:gravity="center"
+        android:minHeight="40dp"
+        android:minWidth="72dp"
+        android:paddingHorizontal="20dp"
+        android:text="@string/widget_save_action"
+        android:textColor="@color/widget_peach_system_bg_canvas"
+        android:textSize="14sp" />
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>

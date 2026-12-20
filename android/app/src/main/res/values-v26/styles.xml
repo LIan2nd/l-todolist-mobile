@@ -1,0 +1,14 @@
+<resources>
+  <style name="WidgetDateText">
+    <item name="android:fontFamily">@font/lora_medium</item>
+    <item name="android:includeFontPadding">false</item>
+  </style>
+  <style name="WidgetTaskText">
+    <item name="android:fontFamily">@font/dm_sans_regular</item>
+    <item name="android:includeFontPadding">false</item>
+  </style>
+  <style name="WidgetMetaText">
+    <item name="android:fontFamily">@font/dm_sans_medium</item>
+    <item name="android:includeFontPadding">false</item>
+  </style>
+</resources>

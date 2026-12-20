@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_bg_peach_system"
+  android:orientation="vertical"
+  android:paddingHorizontal="16dp"
+  android:paddingTop="12dp"
+  android:paddingBottom="10dp">
+
+  <TextView
+    style="@style/WidgetDateText"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxLines="1"
+    android:minHeight="26dp"
+    android:text="@string/widget_name"
+    android:textColor="@color/widget_peach_system_text_primary"
+    android:textSize="18sp" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:orientation="vertical">
+
+    <TextView
+      style="@style/WidgetTaskText"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:paddingTop="6dp"
+      android:paddingBottom="7dp"
+      android:text="@string/widget_placeholder"
+      android:textColor="@color/widget_peach_system_text_muted"
+      android:textSize="14sp" />
+
+    <ImageView
+      android:layout_width="match_parent"
+      android:layout_height="1.5dp"
+      android:contentDescription="@null"
+      android:scaleType="fitXY"
+      android:src="@drawable/widget_input_border_peach_system" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="38dp"
+    android:layout_marginTop="4dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+      android:layout_width="20dp"
+      android:layout_height="20dp"
+      android:layout_marginEnd="14dp"
+      android:contentDescription="@null"
+      android:src="@drawable/widget_checkbox_peach_system" />
+
+    <TextView
+      style="@style/WidgetTaskText"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:maxLines="1"
+      android:text="Buy coffee beans"
+      android:textColor="@color/widget_peach_system_text_primary"
+      android:textSize="14sp" />
+
+    <ImageView
+      android:layout_width="7dp"
+      android:layout_height="7dp"
+      android:layout_marginStart="8dp"
+      android:contentDescription="@null"
+      android:src="@drawable/widget_dot_peach_system_high" />
+  </LinearLayout>
+
+  <ImageView
+    android:layout_width="match_parent"
+    android:layout_height="1dp"
+    android:contentDescription="@null"
+    android:scaleType="fitXY"
+    android:src="@drawable/widget_divider_peach_system" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="38dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+      android:layout_width="20dp"
+      android:layout_height="20dp"
+      android:layout_marginEnd="14dp"
+      android:contentDescription="@null"
+      android:src="@drawable/widget_checkbox_peach_system" />
+
+    <TextView
+      style="@style/WidgetTaskText"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:maxLines="1"
+      android:text="Evening walk"
+      android:textColor="@color/widget_peach_system_text_primary"
+      android:textSize="14sp" />
+  </LinearLayout>
+</LinearLayout>

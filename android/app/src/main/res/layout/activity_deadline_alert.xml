@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#1A1311"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_deadline_alert_card"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/alertBadgeText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_deadline_alert_badge"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.06"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="⚠ 10 MENIT LAGI TENGGAT!"
+            android:textColor="#FFF6F0"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/alertTitleText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="@font/lora_medium"
+            android:lineSpacingMultiplier="1.18"
+            android:text="Task Title"
+            android:textColor="#FFF6F0"
+            android:textSize="26sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/alertUrgencyPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_deadline_alert_pill"
+                android:fontFamily="sans-serif-medium"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Urgent"
+                android:textColor="#F6B98E"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/alertDueText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Tenggat 20:00 WIB"
+                android:textColor="#D9B8AA"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="22dp"
+            android:background="#3D2C27" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/alertDoneButton"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_deadline_alert_primary_btn"
+                android:fontFamily="sans-serif-medium"
+                android:text="✓ Selesai"
+                android:textAllCaps="false"
+                android:textColor="#FFF9F5"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/alertSnoozeButton"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_deadline_alert_secondary_btn"
+                android:fontFamily="sans-serif-medium"
+                android:text="Tunda 15 mnt"
+                android:textAllCaps="false"
+                android:textColor="#FFF2EA"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/alertDismissButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:background="@android:color/transparent"
+            android:fontFamily="sans-serif-medium"
+            android:text="Tutup"
+            android:textAllCaps="false"
+            android:textColor="#B8978A"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,24 @@
+<resources>
+  <string name="app_name">Daily Todo</string>
+  <string name="expo_system_ui_user_interface_style" translatable="false">automatic</string>
+  <string name="widget_name">Daily Todo</string>
+  <string name="widget_description">Active tasks and quick capture</string>
+  <string name="widget_add_task">Add task</string>
+  <string name="widget_complete_task">Complete task</string>
+  <string name="widget_placeholder">Start with a glass of water...</string>
+  <string name="widget_more_count">+%1$d more</string>
+  <string name="widget_urgency_normal">Normal</string>
+  <string name="widget_urgency_high">High</string>
+  <string name="widget_urgency_urgent">Urgent</string>
+  <string name="widget_no_deadline">Unscheduled</string>
+  <string name="widget_deadline_today">Today</string>
+  <string name="widget_deadline_tomorrow">Tomorrow</string>
+  <string name="widget_deadline_pick">Pick date &amp; time</string>
+  <string name="widget_deadline_clear">Clear</string>
+  <string name="widget_add_action">Add</string>
+  <string name="widget_open_app">Open Daily Todo</string>
+  <string name="widget_edit_task">Edit task</string>
+  <string name="widget_save_action">Save</string>
+  <string name="widget_remove_action">Remove</string>
+  <string name="widget_confirm_remove_action">Confirm?</string>
+</resources>

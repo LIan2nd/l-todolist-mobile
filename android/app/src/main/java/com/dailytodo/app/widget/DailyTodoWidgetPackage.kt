@@ -1,0 +1,32 @@
+package com.dailytodo.app.widget
+
+import com.facebook.react.BaseReactPackage
+import com.facebook.react.bridge.NativeModule
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.module.model.ReactModuleInfo
+import com.facebook.react.module.model.ReactModuleInfoProvider
+
+class DailyTodoWidgetPackage : BaseReactPackage() {
+  override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? {
+    return if (name == DailyTodoWidgetModule.NAME) {
+      DailyTodoWidgetModule(reactContext)
+    } else {
+      null
+    }
+  }
+
+  override fun getReactModuleInfoProvider(): ReactModuleInfoProvider {
+    return ReactModuleInfoProvider {
+      mapOf(
+        DailyTodoWidgetModule.NAME to ReactModuleInfo(
+          DailyTodoWidgetModule.NAME,
+          DailyTodoWidgetModule::class.java.name,
+          false,
+          false,
+          false,
+          false,
+        )
+      )
+    }
+  }
+}

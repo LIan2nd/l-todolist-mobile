@@ -1,0 +1,29 @@
+<resources>
+  <!-- Peach System (Dark mode override) -->
+  <color name="widget_peach_system_bg_canvas">#2A1F1D</color>
+  <color name="widget_peach_system_bg_subtle">#49332E</color>
+  <color name="widget_peach_system_text_primary">#FFF2EA</color>
+  <color name="widget_peach_system_text_secondary">#D9B8AA</color>
+  <color name="widget_peach_system_text_muted">#AB877A</color>
+  <color name="widget_peach_system_hairline">#4A3530</color>
+  <color name="widget_peach_system_input_border_idle">#84645A</color>
+  <color name="widget_peach_system_accent">#F1A38C</color>
+  <color name="widget_peach_system_accent_soft">#54362F</color>
+  <color name="widget_peach_system_urgency_normal">#AB877A</color>
+  <color name="widget_peach_system_urgency_high">#F0B563</color>
+  <color name="widget_peach_system_urgency_urgent">#F0847D</color>
+
+  <!-- Mint System (Dark mode override) -->
+  <color name="widget_mint_system_bg_canvas">#18251F</color>
+  <color name="widget_mint_system_bg_subtle">#2A4135</color>
+  <color name="widget_mint_system_text_primary">#EFFBF3</color>
+  <color name="widget_mint_system_text_secondary">#B4D2C1</color>
+  <color name="widget_mint_system_text_muted">#86A994</color>
+  <color name="widget_mint_system_hairline">#2F473A</color>
+  <color name="widget_mint_system_input_border_idle">#557866</color>
+  <color name="widget_mint_system_accent">#81C59A</color>
+  <color name="widget_mint_system_accent_soft">#31513F</color>
+  <color name="widget_mint_system_urgency_normal">#86A994</color>
+  <color name="widget_mint_system_urgency_high">#EDB15E</color>
+  <color name="widget_mint_system_urgency_urgent">#EF827B</color>
+</resources>
