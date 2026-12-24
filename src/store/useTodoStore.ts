@@ -5,6 +5,7 @@ import type { TodoRepository } from '../db/todoRepository.ts';
 import type { CreateTodoInput, ThemePreference, TodoItem, UpdateTodoInput } from '../types/todo.ts';
 import { getMidpointOrderKey, getTopOrderKey } from '../utils/orderKey.ts';
 import { createTodoId } from '../utils/id.ts';
+import { isPastDeadline } from '../utils/todoForm.ts';
 
 const UNDO_DURATION_MS = 3000;
 
@@ -74,10 +75,12 @@ export function createTodoStore(
     addTodo: (input) => {
       const title = input.title.trim();
       if (title.length === 0) return;
-      const previous = get().activeTodos;
       const now = dependencies.now();
+      if (isPastDeadline(input.dueAt, now)) return;
+      const previous = get().activeTodos;
       const todo: TodoItem = {
         id: dependencies.generateId(), title, urgency: input.urgency ?? 'normal', dueAt: input.dueAt ?? null,
+        ...(input.noteColor ? { noteColor: input.noteColor } : {}),
         isCompleted: false, completedAt: null, orderKey: getTopOrderKey(previous[0]?.orderKey ?? null),
         createdAt: now, updatedAt: now,
       };
@@ -94,12 +97,22 @@ export function createTodoStore(
       const previous = get();
       const todo = findTodo(previous, id);
       if (todo === null) return;
+      const now = dependencies.now();
+      if (
+        input.dueAt !== undefined &&
+        input.dueAt !== null &&
+        input.dueAt !== todo.dueAt &&
+        isPastDeadline(input.dueAt, now)
+      ) {
+        return;
+      }
       const optimistic = {
         ...todo,
+        ...(input.noteColor === undefined ? {} : { noteColor: input.noteColor }),
         ...(input.title === undefined ? {} : { title: input.title.trim() }),
         ...(input.urgency === undefined ? {} : { urgency: input.urgency }),
         ...(input.dueAt === undefined ? {} : { dueAt: input.dueAt }),
-        updatedAt: dependencies.now(),
+        updatedAt: now,
       };
       set({
         activeTodos: previous.activeTodos.map((item) => item.id === id ? optimistic : item),

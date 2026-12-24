@@ -20,6 +20,10 @@ export const typography = {
   deadlineMeta: { fontFamily: fontFamily.sansMedium, fontSize: 12, lineHeight: 16, letterSpacing: 0.1 },
 } as const;
 
+export const notePaper = {
+  yellow: '#F9E8AD', mint: '#CBE9D5', blue: '#CFE5F5', pink: '#F5D2DA',
+} as const;
+
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
 export const radii = { md: 12, sheet: 24, pill: 999 } as const;
@@ -134,4 +138,3 @@ export function resolveTheme(preference: ThemePreference, colorScheme: ColorSche
   const resolvedId: ResolvedThemeId = `${family}-${resolvedMode}`;
   return THEMES[resolvedId];
 }
-

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 
 class TodoUndoCodecTest {
   @Test fun `persisted completion token retains every original field after decode`() {
-    val before=UndoTodoRow("exact","Judul panjang • 日本語","urgent",174L,false,null,-4096.25,12,34)
+    val before=UndoTodoRow("exact","Judul panjang • 日本語","urgent",174L,false,null,-4096.25,12,34,"mint")
     val after=before.copy(isCompleted=true,completedAt=99,updatedAt=99)
     val token=TodoUndoToken("operation",before,after,"executed",1000)
     assertEquals(token,TodoUndoCodec.decode(token.id,TodoUndoCodec.encode(token)))

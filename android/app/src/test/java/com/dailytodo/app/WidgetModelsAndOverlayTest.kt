@@ -15,8 +15,8 @@ class WidgetModelsAndOverlayTest {
   @Test
   fun `WidgetJsonCodec roundtrips create update complete and delete actions while filtering malformed ones`() {
     val valid = listOf(
-      PendingWidgetAction.Create("a1", "t1", "Morning tea", WidgetUrgency.NORMAL, null, 1_000L),
-      PendingWidgetAction.Update("a2", "t1", "Evening tea", WidgetUrgency.URGENT, 9_000L, 2_000L),
+      PendingWidgetAction.Create("a1", "t1", "Morning tea", WidgetUrgency.NORMAL, null, 1_000L, noteColor = "mint"),
+      PendingWidgetAction.Update("a2", "t1", "Evening tea", WidgetUrgency.URGENT, 9_000L, 2_000L, noteColor = "pink"),
       PendingWidgetAction.Complete("a3", "t2", 3_000L),
       PendingWidgetAction.Delete("a4", "t1", 4_000L),
     )

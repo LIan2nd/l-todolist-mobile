@@ -132,6 +132,9 @@ class LarvisBridgeProvider : ContentProvider() {
           !args.isNull(it) && args.optString(it).isNotBlank()
         }
         check(!hasDue || dueAt != null) { "Invalid deadline." }
+        if (body.optString("method") == "add_task") {
+          check(dueAt == null || dueAt > System.currentTimeMillis()) { "Past deadline." }
+        }
         args.put("due_at_ms",dueAt ?: JSONObject.NULL)
       }
       val identity = Binder.clearCallingIdentity()
@@ -164,7 +167,20 @@ class LarvisBridgeProvider : ContentProvider() {
         .put("message", "Judul todo tidak boleh kosong.")
     }
     val urgency = WidgetUrgency.fromWire(body.optString("urgency", "normal").lowercase(Locale.ROOT))
+    val hasDue = listOf("due_at_ms", "dueAt", "due_iso", "due_date").any {
+      !body.isNull(it) && body.optString(it).isNotBlank()
+    }
     val dueAt = parseDueAtMillis(body)
+    if (hasDue && dueAt == null) {
+      return JSONObject()
+        .put("status", "invalid_input")
+        .put("message", "Format tenggat waktu tidak valid.")
+    }
+    if (dueAt != null && dueAt <= nowMs) {
+      return JSONObject()
+        .put("status", "invalid_input")
+        .put("message", "Tenggat waktu tidak boleh di masa lalu.")
+    }
 
     val created = WidgetStorage.createTodoFromWidget(
       context = ctx,

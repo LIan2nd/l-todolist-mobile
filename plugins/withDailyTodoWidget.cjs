@@ -7,6 +7,7 @@ const {
 
 const RECEIVER_NAME = '.widget.DailyTodoWidgetProvider';
 const QUICK_CAPTURE_ACTIVITY_NAME = '.widget.WidgetQuickCaptureActivity';
+const CALENDAR_DAY_POPUP_ACTIVITY_NAME = '.widget.CalendarDayPopupActivity';
 const PROVIDER_META_NAME = 'android.appwidget.provider';
 const PROVIDER_META_RESOURCE = '@xml/daily_todo_widget_info';
 
@@ -18,14 +19,15 @@ function ensureImport(contents, importStatement) {
   return `${contents.slice(0, insertAt)}${importStatement}\n${contents.slice(insertAt)}`;
 }
 
-function ensureWidgetReceiver(androidManifest) {
+function ensureWidgetReceiver(androidManifest, calendar = false) {
+  const name = calendar ? '.widget.TearOffCalendarWidgetProvider' : RECEIVER_NAME;
   const application = AndroidConfig.Manifest.getMainApplicationOrThrow(androidManifest);
   if (!Array.isArray(application.receiver)) {
     application.receiver = [];
   }
 
   const existing = application.receiver.find(
-    (entry) => entry && entry.$ && entry.$['android:name'] === RECEIVER_NAME,
+    (entry) => entry && entry.$ && entry.$['android:name'] === name,
   );
   if (existing) {
     return androidManifest;
@@ -33,9 +35,9 @@ function ensureWidgetReceiver(androidManifest) {
 
   application.receiver.push({
     $: {
-      'android:name': RECEIVER_NAME,
-      'android:exported': 'true',
-      'android:label': '@string/widget_name',
+      'android:name': name,
+      'android:exported': calendar ? 'false' : 'true',
+      'android:label': calendar ? '@string/calendar_name' : '@string/widget_name',
     },
     'intent-filter': [
       {
@@ -52,7 +54,7 @@ function ensureWidgetReceiver(androidManifest) {
       {
         $: {
           'android:name': PROVIDER_META_NAME,
-          'android:resource': PROVIDER_META_RESOURCE,
+          'android:resource': calendar ? '@xml/tear_off_calendar_widget_info' : PROVIDER_META_RESOURCE,
         },
       },
     ],
@@ -83,6 +85,34 @@ function ensureQuickCaptureActivity(androidManifest) {
       'android:noHistory': 'true',
       'android:theme': '@style/Theme.App.WidgetQuickCapture',
       'android:windowSoftInputMode': 'stateAlwaysVisible|adjustResize',
+    },
+  });
+
+  return androidManifest;
+}
+
+function ensureCalendarDayPopupActivity(androidManifest) {
+  const application = AndroidConfig.Manifest.getMainApplicationOrThrow(androidManifest);
+  if (!Array.isArray(application.activity)) {
+    application.activity = [];
+  }
+
+  const existing = application.activity.find(
+    (entry) => entry && entry.$ && entry.$['android:name'] === CALENDAR_DAY_POPUP_ACTIVITY_NAME,
+  );
+  if (existing) {
+    return androidManifest;
+  }
+
+  application.activity.push({
+    $: {
+      'android:name': CALENDAR_DAY_POPUP_ACTIVITY_NAME,
+      'android:exported': 'false',
+      'android:taskAffinity': '',
+      'android:excludeFromRecents': 'true',
+      'android:noHistory': 'true',
+      'android:theme': '@style/Theme.App.WidgetQuickCapture',
+      'android:windowSoftInputMode': 'stateHidden|adjustResize',
     },
   });
 
@@ -140,7 +170,9 @@ function patchMainActivity(contents) {
 function withDailyTodoWidget(config) {
   let nextConfig = withAndroidManifest(config, (mod) => {
     mod.modResults = ensureWidgetReceiver(mod.modResults);
+    mod.modResults = ensureWidgetReceiver(mod.modResults, true);
     mod.modResults = ensureQuickCaptureActivity(mod.modResults);
+    mod.modResults = ensureCalendarDayPopupActivity(mod.modResults);
     return mod;
   });
 
@@ -159,6 +191,7 @@ function withDailyTodoWidget(config) {
 
 withDailyTodoWidget.ensureWidgetReceiver = ensureWidgetReceiver;
 withDailyTodoWidget.ensureQuickCaptureActivity = ensureQuickCaptureActivity;
+withDailyTodoWidget.ensureCalendarDayPopupActivity = ensureCalendarDayPopupActivity;
 withDailyTodoWidget.patchMainApplication = patchMainApplication;
 withDailyTodoWidget.patchMainActivity = patchMainActivity;
 

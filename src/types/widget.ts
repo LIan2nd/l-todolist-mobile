@@ -1,4 +1,4 @@
-import type { ThemePreference, UrgencyLevel } from './todo.ts';
+import type { NoteColor, ThemePreference, UrgencyLevel } from './todo.ts';
 
 export interface WidgetTodoItem {
   id: string;
@@ -6,6 +6,7 @@ export interface WidgetTodoItem {
   urgency: UrgencyLevel;
   dueAt: number | null;
   orderKey: number;
+  noteColor?: NoteColor;
 }
 
 export interface WidgetSnapshot {
@@ -32,6 +33,7 @@ export type PendingWidgetAction =
       urgency: UrgencyLevel;
       dueAt: number | null;
       createdAt: number;
+      noteColor?: NoteColor;
     }
   | {
       actionId: string;
@@ -41,6 +43,7 @@ export type PendingWidgetAction =
       urgency: UrgencyLevel;
       dueAt: number | null;
       updatedAt: number;
+      noteColor?: NoteColor;
     }
   | {
       actionId: string;

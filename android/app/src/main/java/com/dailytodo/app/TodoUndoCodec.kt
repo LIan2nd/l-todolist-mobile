@@ -18,6 +18,7 @@ object TodoUndoCodec {
   }
 
   private fun UndoTodoRow.json() = JSONObject().put("id",id).put("title",title).put("urgency",urgency)
+    .put("noteColor", noteColor)
     .put("dueAt",dueAt ?: JSONObject.NULL).put("isCompleted",isCompleted)
     .put("completedAt",completedAt ?: JSONObject.NULL).put("orderKey",orderKey)
     .put("createdAt",createdAt).put("updatedAt",updatedAt)
@@ -25,5 +26,6 @@ object TodoUndoCodec {
   private fun JSONObject.todo() = UndoTodoRow(getString("id"),getString("title"),getString("urgency"),
     if(isNull("dueAt")) null else getLong("dueAt"),getBoolean("isCompleted"),
     if(isNull("completedAt")) null else getLong("completedAt"),
-    getDouble("orderKey"),getLong("createdAt"),getLong("updatedAt"))
+    getDouble("orderKey"),getLong("createdAt"),getLong("updatedAt"),
+    if (isNull("noteColor")) null else getString("noteColor"))
 }

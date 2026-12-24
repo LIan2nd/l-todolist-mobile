@@ -7,6 +7,7 @@ import type {
 } from '../types/todo.ts';
 import { createRebalancedOrderKeys, getMidpointOrderKey, getTopOrderKey, needsOrderKeyRebalance } from '../utils/orderKey.ts';
 import { createTodoId } from '../utils/id.ts';
+import { isPastDeadline } from '../utils/todoForm.ts';
 import type { DatabaseConnection } from './schema.ts';
 
 interface TodoRow {
@@ -14,6 +15,7 @@ interface TodoRow {
   title: string;
   urgency: UrgencyLevel;
   due_at: number | null;
+  note_color: TodoItem['noteColor'];
   is_completed: number;
   completed_at: number | null;
   order_key: number;
@@ -32,6 +34,7 @@ export interface CreateWidgetTodoInput {
   urgency?: UrgencyLevel;
   dueAt?: number | null;
   createdAt: number;
+  noteColor?: TodoItem['noteColor'];
 }
 
 export interface UpdateWidgetTodoInput {
@@ -40,6 +43,7 @@ export interface UpdateWidgetTodoInput {
   urgency?: UrgencyLevel;
   dueAt?: number | null;
   updatedAt: number;
+  noteColor?: TodoItem['noteColor'];
 }
 
 export interface TodoRepository {
@@ -71,6 +75,7 @@ function mapTodoRow(row: TodoRow): TodoItem {
     title: row.title,
     urgency: row.urgency,
     dueAt: row.due_at,
+    ...(row.note_color ? { noteColor: row.note_color } : {}),
     isCompleted: row.is_completed === 1,
     completedAt: row.completed_at,
     orderKey: row.order_key,
@@ -102,11 +107,15 @@ export class SqliteTodoRepository implements TodoRepository {
   create(input: CreateTodoInput): TodoItem {
     const title = this.requireTitle(input.title);
     const now = this.dependencies.now();
+    if (isPastDeadline(input.dueAt, now)) {
+      throw new Error('Todo deadline cannot be in the past');
+    }
     const first = this.database.getFirstSync<{ order_key: number }>(
       'SELECT order_key FROM todos WHERE is_completed = 0 ORDER BY order_key ASC LIMIT 1',
     );
     const todo: TodoItem = {
       id: this.dependencies.generateId(), title, urgency: input.urgency ?? 'normal', dueAt: input.dueAt ?? null,
+      ...(input.noteColor ? { noteColor: input.noteColor } : {}),
       isCompleted: false, completedAt: null, orderKey: getTopOrderKey(first?.order_key ?? null), createdAt: now, updatedAt: now,
     };
     this.insert(todo);
@@ -117,6 +126,9 @@ export class SqliteTodoRepository implements TodoRepository {
     const id = input.id.trim();
     const title = input.title.trim();
     if (id.length === 0 || title.length === 0) return null;
+    if (input.dueAt !== undefined && input.dueAt !== null && input.dueAt <= input.createdAt) {
+      return null;
+    }
 
     const existing = this.getTodo(id);
     if (existing !== null) return existing;
@@ -129,6 +141,7 @@ export class SqliteTodoRepository implements TodoRepository {
       title,
       urgency: input.urgency ?? 'normal',
       dueAt: input.dueAt ?? null,
+      ...(input.noteColor ? { noteColor: input.noteColor } : {}),
       isCompleted: false,
       completedAt: null,
       orderKey: getTopOrderKey(first?.order_key ?? null),
@@ -141,16 +154,26 @@ export class SqliteTodoRepository implements TodoRepository {
 
   update(id: string, input: UpdateTodoInput): TodoItem {
     const current = this.requireTodo(id);
+    const now = this.dependencies.now();
+    if (
+      input.dueAt !== undefined &&
+      input.dueAt !== null &&
+      input.dueAt !== current.dueAt &&
+      isPastDeadline(input.dueAt, now)
+    ) {
+      throw new Error('Todo deadline cannot be in the past');
+    }
     const updated = {
       ...current,
+      ...(input.noteColor === undefined ? {} : { noteColor: input.noteColor }),
       ...(input.title === undefined ? {} : { title: this.requireTitle(input.title) }),
       ...(input.urgency === undefined ? {} : { urgency: input.urgency }),
       ...(input.dueAt === undefined ? {} : { dueAt: input.dueAt }),
-      updatedAt: this.dependencies.now(),
+      updatedAt: now,
     };
     this.database.runSync(
-      'UPDATE todos SET title = ?, urgency = ?, due_at = ?, updated_at = ? WHERE id = ?',
-      updated.title, updated.urgency, updated.dueAt, updated.updatedAt, id,
+      'UPDATE todos SET title = ?, urgency = ?, due_at = ?, note_color = ?, updated_at = ? WHERE id = ?',
+      updated.title, updated.urgency, updated.dueAt, updated.noteColor ?? null, updated.updatedAt, id,
     );
     return updated;
   }
@@ -162,19 +185,29 @@ export class SqliteTodoRepository implements TodoRepository {
 
     const current = this.getTodo(id);
     if (current === null || current.isCompleted) return null;
+    if (
+      input.dueAt !== undefined &&
+      input.dueAt !== null &&
+      input.dueAt !== current.dueAt &&
+      input.dueAt <= input.updatedAt
+    ) {
+      return null;
+    }
 
     const updated: TodoItem = {
       ...current,
       title,
       urgency: input.urgency ?? current.urgency,
       dueAt: input.dueAt === undefined ? current.dueAt : input.dueAt,
+      ...(input.noteColor === undefined ? {} : { noteColor: input.noteColor }),
       updatedAt: Math.max(current.updatedAt, input.updatedAt),
     };
     this.database.runSync(
-      'UPDATE todos SET title = ?, urgency = ?, due_at = ?, updated_at = ? WHERE id = ?',
+      'UPDATE todos SET title = ?, urgency = ?, due_at = ?, note_color = ?, updated_at = ? WHERE id = ?',
       updated.title,
       updated.urgency,
       updated.dueAt,
+      updated.noteColor ?? null,
       updated.updatedAt,
       id,
     );
@@ -238,10 +271,10 @@ export class SqliteTodoRepository implements TodoRepository {
   insert(todo: TodoItem): void {
     this.database.runSync(
       `INSERT INTO todos
-        (id, title, urgency, due_at, is_completed, completed_at, order_key, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, title, urgency, due_at, is_completed, completed_at, order_key, created_at, updated_at, note_color)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       todo.id, todo.title, todo.urgency, todo.dueAt, todo.isCompleted ? 1 : 0, todo.completedAt,
-      todo.orderKey, todo.createdAt, todo.updatedAt,
+      todo.orderKey, todo.createdAt, todo.updatedAt, todo.noteColor ?? null,
     );
   }
 

@@ -27,15 +27,29 @@ test('ensureWidgetReceiver idempotently registers DailyTodoWidgetProvider and pr
   assert.equal(receivers[0]['meta-data'][0].$['android:name'], 'android.appwidget.provider');
   assert.equal(receivers[0]['meta-data'][0].$['android:resource'], '@xml/daily_todo_widget_info');
 
+  pluginModule.ensureWidgetReceiver(manifest, true);
+  pluginModule.ensureWidgetReceiver(manifest, true);
+  assert.equal(receivers.length, 2);
+  assert.equal(receivers[1].$['android:name'], '.widget.TearOffCalendarWidgetProvider');
+  assert.equal(receivers[1]['meta-data'][0].$['android:resource'], '@xml/tear_off_calendar_widget_info');
+
   pluginModule.ensureQuickCaptureActivity(manifest);
   pluginModule.ensureQuickCaptureActivity(manifest);
+  pluginModule.ensureCalendarDayPopupActivity(manifest);
+  pluginModule.ensureCalendarDayPopupActivity(manifest);
 
   const activities = manifest.manifest.application[0].activity;
-  assert.equal(activities.length, 1);
+  assert.equal(activities.length, 2);
   assert.equal(activities[0].$['android:name'], '.widget.WidgetQuickCaptureActivity');
   assert.equal(activities[0].$['android:exported'], 'false');
   assert.equal(activities[0].$['android:taskAffinity'], '');
   assert.equal(activities[0].$['android:excludeFromRecents'], 'true');
+  assert.equal(activities[1].$['android:name'], '.widget.CalendarDayPopupActivity');
+  assert.equal(activities[1].$['android:exported'], 'false');
+  assert.equal(activities[1].$['android:taskAffinity'], '');
+  assert.equal(activities[1].$['android:excludeFromRecents'], 'true');
+  assert.equal(activities[1].$['android:noHistory'], 'true');
+  assert.equal(activities[1].$['android:theme'], '@style/Theme.App.WidgetQuickCapture');
 });
 
 test('patchMainApplication and patchMainActivity remain idempotent when run twice', () => {

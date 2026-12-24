@@ -6,6 +6,7 @@ data class UndoTodoRow(
   val id: String, val title: String, val urgency: String, val dueAt: Long?,
   val isCompleted: Boolean, val completedAt: Long?, val orderKey: Double,
   val createdAt: Long, val updatedAt: Long,
+  val noteColor: String? = null,
 )
 
 data class TodoUndoToken(
@@ -31,11 +32,11 @@ class ReversibleTodoEngine(
   private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
   fun prepareAdd(title: String, urgency: String, dueAt: Long?): String = store.transaction {
+    val now = clock()
     require(title.isNotBlank() && title.length <= 500)
     require(urgency in setOf("normal", "high", "urgent"))
-    require(dueAt == null || dueAt > 0)
+    require(dueAt == null || dueAt > now) { "Deadline must be in the future." }
     requireSettledQueue()
-    val now = clock()
     val row = UndoTodoRow(newId(),title.trim(),urgency,dueAt,false,null,
       (store.activeTodos().minOfOrNull { it.orderKey } ?: 1024.0) - 1024.0,now,now)
     reserve(null,row,now)

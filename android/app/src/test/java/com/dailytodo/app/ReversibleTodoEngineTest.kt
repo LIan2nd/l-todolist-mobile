@@ -2,6 +2,7 @@ package com.dailytodo.app
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import com.dailytodo.app.widget.PendingWidgetAction
 
 class ReversibleTodoEngineTest {
   private class Store : TodoUndoStore {
@@ -23,6 +24,23 @@ class ReversibleTodoEngineTest {
     override fun saveToken(token: TodoUndoToken) { tokens[token.id] = token }
   }
   private fun row(id: String = "original") = UndoTodoRow(id,"Original","urgent",9999,false,null,4096.0,100,200)
+
+  @Test fun widgetWritesPreserveNoteAndIdentity() {
+    val store = Store()
+    val create = PendingWidgetAction.Create("a", "id", "New", createdAt = 10)
+    store.applyWidgetAction(create)
+    store.saveTodo(store.rows.getValue("id").copy(noteColor = "pink"))
+    store.applyWidgetAction(create)
+    store.applyWidgetAction(PendingWidgetAction.Update("b", "id", "Edited", dueAt = 200, updatedAt = 20))
+    store.applyWidgetAction(PendingWidgetAction.Complete("c", "id", 30))
+    val row = store.rows.values.single()
+    assertEquals("pink", row.noteColor)
+    assertEquals("Edited", row.title)
+    assertEquals(200L, row.dueAt)
+    assertTrue(row.isCompleted)
+    store.applyWidgetAction(PendingWidgetAction.Delete("d", "id", 40))
+    assertTrue(store.rows.isEmpty())
+  }
 
   @Test fun `add undo deletes only created task and retries are idempotent`() {
     val store = Store().apply { rows["original"] = row() }
@@ -94,5 +112,19 @@ class ReversibleTodoEngineTest {
     engine.execute(token); store.pending=true
     assertThrows(IllegalStateException::class.java) { engine.undo(token) }
     assertTrue(store.rows["original"]!!.isCompleted)
+  }
+
+  @Test fun `prepareAdd rejects deadlines at or before current clock`() {
+    val store = Store()
+    val engine = ReversibleTodoEngine(store, { 1_700_000_000_000L }, { "op-1" })
+    assertThrows(IllegalArgumentException::class.java) {
+      engine.prepareAdd("Past task", "normal", 1_700_000_000_000L)
+    }
+    assertThrows(IllegalArgumentException::class.java) {
+      engine.prepareAdd("Earlier task", "high", 1_699_999_999_000L)
+    }
+    assertTrue(store.tokens.isEmpty())
+    val token = engine.prepareAdd("Future task", "normal", 1_700_000_060_000L)
+    assertEquals(1_700_000_060_000L, engine.execute(token).dueAt)
   }
 }

@@ -9,6 +9,10 @@ Desain dibuat terasa seperti **buku catatan harian pribadi yang hangat dan tenan
 - **Zero Visual Noise:** Tanpa kotak input, tanpa *card* bertumpuk, tanpa *badge* mencolok, dan tanpa teks basa-basi (*microcopy* panduan, kutipan motivasi, atau statistik).
 - **Tactile & Calm:** Setiap interaksi (ketik, centang, geser urutan, *swipe* hapus) punya respons halus yang natural di jempol.
 
+### Identitas aplikasi
+
+Ikon Daily Todo memadukan centang mint dan titik peach di atas hijau gelap `#102F2C`. Gunakan [ikon penuh](../../assets/icon.png) untuk ikon aplikasi dan [simbol transparan](../../assets/adaptive-icon.png) untuk lapisan depan ikon adaptif Android serta layar pembuka. Simbol tetap di tengah agar aman saat launcher memotong ikon menjadi lingkaran. Layar pembuka memakai latar yang sama dan `imageWidth` 192 di [app.json](../../app.json).
+
 ---
 
 ## 2. Tipografi (Daily & Aesthetic — Anti-Robot)
@@ -83,7 +87,9 @@ Menggunakan skala dasar **4px** dengan ruang napas (*whitespace*) yang lega agar
 ### 5.1 Top Bar (Ultra Minimal)
 - **Tinggi:** `48px` di bawah *Safe Area Top*.
 - **Kiri:** Tombol icon-only arsip selesai lalu tanggal hari ini dalam `Lora` Medium `22px`. Tidak ada logo besar atau tulisan "My Tasks".
-- **Kanan:** Tombol icon-only Palette untuk memilih keluarga warna Peach/Mint dan appearance System/Light/Dark; `strokeWidth: 1.75`, tap target `44×44px`.
+- Ikon kalender membuka lembar sobek dari Home. Tombol kembali di kiri atas mengembalikan daftar dan draf sebelumnya.
+- Ikon lonceng membuka **Reminders**. Pilihan `10m` dan `Due` terpisah agar pengguna dapat memilih satu atau kedua waktu. Tombol **Test urgent popup** langsung menampilkan simulasi 10 menit sebelum tenggat.
+- Ikon palet membuka pilihan Peach/Mint dan System/Light/Dark. Pertahankan `strokeWidth: 1.75` dan target sentuh `44×44px`.
 
 ### 5.2 Signature Bottom-Border Input (`BottomBorderInput`)
 - **Container Input:** Tanpa *background*, tanpa *border* kiri/kanan/atas, tanpa *border-radius*.
@@ -92,8 +98,8 @@ Menggunakan skala dasar **4px** dengan ruang napas (*whitespace*) yang lega agar
 - **Placeholder:** `"What needs to be done?"` warna `textMuted`.
 - **Inline Optional Toolbar (Tepat di bawah garis bawah, `marginTop: 10px`):**
   - Tinggi `32px`, `flexDirection: 'row'`, `alignItems: 'center'`, `gap: 12px`.
-  - **Urgency Selector:** 3 titik mini atau pil lembut dengan titik warna (`8px`) + label pendek (`Normal` / `High` / `Urgent`). Saat `Normal`, tampil paling samar (`textSecondary`).
-  - **Deadline Trigger:** Ikon kalender halus (`14px`) + teks `No deadline` (atau label tanggal terpilih, mis. `Today, 18:00`). Tidak berbentuk tombol tebal—hanya teks + *hitSlop* luas, atau pil latar `bgSubtle` saat sudah terisi.
+  - **Urgency Selector:** Pil lembut dengan titik warna (`8px`) + label pendek (`Normal` / `High` / `Urgent`). Saat `Normal`, tampil paling samar (`textSecondary`).
+  - **Deadline Trigger:** Ikon kalender halus (`14px`) + teks `Unscheduled` (atau label tanggal terpilih, mis. `Today, 18:00`). Jika tenggat pada draf keburu terlewati sebelum disubmit, label berubah menjadi `${formatted} · passed` dalam warna `urgencyUrgent`, tombol `Add` dinonaktifkan, dan menekan `Done` membuka `DeadlineSheet` agar pengguna bisa memilih waktu yang masih di depan.
 
 ### 5.3 Todo Row (`TodoRow`)
 - **Container:** Tanpa *card* kotak. Padding vertikal `15px`, *hairline divider* bawah `1px` (`borderHairline`, *StyleSheet.hairlineWidth*).
@@ -118,26 +124,26 @@ Menggunakan skala dasar **4px** dengan ruang napas (*whitespace*) yang lega agar
 ### 5.5 Bottom Sheet (`DeadlineSheet` & `EditTodoSheet`)
 - **Surface:** `bgSurface` dengan `radius.sheet` (`24px`), *handle bar* tipis di atas (`36×4px`, warna `borderHairline`).
 - **Backdrop:** Dimmed lembut `rgba(22, 21, 19, 0.42)`.
-- **Preset Cepat Deadline:** Baris tombol lembut berlatar `bgSubtle` (`Today`, `Tomorrow`, `Pick Date & Time`, dan tombol teks `Clear` warna `urgencyUrgent` jika sudah ada deadline).
+- **Preset Cepat Deadline & Validasi Masa Depan:** Baris tombol lembut berlatar `bgSubtle` (`Today`, `Tomorrow`, `Pick Date & Time`, dan tombol teks `Clear` warna `urgencyUrgent` jika sudah ada deadline). Pembuatan to-do baru maupun pemilihan tenggat baru selalu mewajibkan waktu yang masih di depan (`dueAt > now`): `Pick Date & Time` otomatis memulai dari slot mendatang yang dibulatkan (`createDefaultCustomDeadline`), dan memilih waktu yang sudah lewat menampilkan pesan tenang `"Choose a time still ahead."` tanpa menutup sheet. Pada tugas lama yang sudah overdue, pengeditan judul/urgency tetap diizinkan selama tenggat tidak diganti ke waktu lampau baru.
 
 ### 5.6 Undo Toast (`UndoToast`)
 - Muncul melayang di bawah (`bottom: SafeAreaBottom + 20px`), bentuk pil penuh (`radius.pill`), latar `toastBg`, padding `12px 18px`.
-- Isi ringkas: `"Task deleted"` di kiri + tombol teks tebal `"Undo"` di kanan. Hilang otomatis dalam `3000ms`.
+- Isi ringkas: `"Entry removed."` di kiri + tombol teks tebal `"Restore"` di kanan. Hilang otomatis dalam `3000ms`.
 
 ---
 
 ## 6. Motion & Haptic Feedback
 
-Semua animasi dijalankan di *UI Thread* menggunakan `react-native-reanimated`.
+Semua animasi dijalankan di *UI Thread* menggunakan `react-native-reanimated`. Getaran (*haptics*) dijaga seminimal mungkin agar tidak menimbulkan kesan lag saat transisi berlangsung.
 
 | Interaksi | Animasi | Haptic (`expo-haptics`) |
 | :--- | :--- | :--- |
 | Fokus ke Input | Transisi warna garis bawah (`180ms`, *ease-out*) | Tidak ada |
-| Tambah Tugas Baru | Baris baru masuk halus (*fade + slideY `-8 -> 0`*, `220ms`) | `ImpactFeedbackStyle.Light` |
-| Centang Selesai | Skala *checkbox* (`0.85 -> 1.05 -> 1.0`) + pudar & geser ke *Completed* (`240ms`) | `NotificationFeedbackType.Success` |
-| Mulai *Drag Reorder* | `scale: 1.02` + *spring* (`damping: 20, stiffness: 260`) | `ImpactFeedbackStyle.Medium` |
-| Lepas *Drag Reorder* | Kembali ke `scale: 1.0` (*spring*) | `ImpactFeedbackStyle.Light` |
-| *Swipe* Hapus | Baris menyusut tinggi ke `0` (`200ms`) + *Undo Toast* naik | `ImpactFeedbackStyle.Light` |
+| Tambah Tugas / Cycle Urgency / Buka Drawer / Tema & Pengingat | Transisi UI thread (`180–220ms`) | Tidak ada |
+| Navigasi & Sobek Kalender / Simpan Sticky Note | 2-slot peel spring & directional grid glide (`180ms`) | Tidak ada |
+| Centang Selesai (`TodoRow`) | Skala *checkbox* (`0.85 -> 1.0`) + pindah ke *Accomplished* (`180–220ms`) | `ImpactFeedbackStyle.Light` (hanya saat selesai; sunyi saat restore) |
+| Mulai *Drag Reorder* | `scale: 1.02` + bayangan lembut | `ImpactFeedbackStyle.Light` (tanpa getaran saat lepas) |
+| *Swipe* Hapus | Baris menyusut halus (`LinearTransition`, `200ms`) + *Undo Toast* naik | `ImpactFeedbackStyle.Light` |
 
 ---
 
@@ -178,3 +184,35 @@ Saat daftar aktif kosong, app dan widget menampilkan headline Lora Italic dan su
 Judul drawer adalah `Accomplished`, dengan ringkasan `${today} concluded today · ${total} in archive`. Riwayat dikelompokkan per tanggal lokal (`Today`, `Yesterday`, lalu `28 Nov`), tanpa tanggal berulang pada baris. Checkbox hijau mengembalikan entri ke daftar aktif dan menampilkan `Returned to your list.`; swipe menghapus entri dengan toast `Entry removed.` dan aksi `Restore` selama tiga detik. `Clear archive` memakai konfirmasi satu langkah. Saat kosong, drawer menampilkan `Nothing concluded as yet.`
 
 Bagian 5.2 dan 5.4 di atas menjelaskan rancangan awal; ketentuan copy dan interaksi terbaru berada di bagian ini.
+
+
+### Larvis task Undo integration
+
+The partner's visible task lists and widgets refresh from committed SQLite after native reversible operations, even when there is no pending widget queue. Existing Daily Todo visual design is retained; confirmation and the five-second Undo surface are hosted by Larvis. Changed task state refuses Undo rather than replacing subsequent user edits. Device interaction QA is pending.
+
+### Android Home Widget Tap Zones & Unified Quick Popup
+
+- **Strict Tap Zone Separation (`widget_daily_todo.xml` & `widget_todo_row.xml`):**
+  - **Quick-input bar (`widget_input_row`):** Membuka `WidgetQuickCaptureActivity` dalam **Create Mode** langsung di atas Home Screen.
+  - **Row checkbox (`widget_row_check_target`):** Menyelesaikan tugas langsung di tempat via broadcast dan menyegarkan widget tanpa membuka popup edit maupun aplikasi utama.
+  - **Row body / title (`widget_row_body`):** Membuka `WidgetQuickCaptureActivity` dalam **Edit Mode** dengan parameter `mode="edit"` dan `todoId`.
+  - **Empty space (`widget_root`, `widget_date`, `widget_empty_state`, `widget_more_text`, dan `<FrameLayout>` `widget_empty_bottom_spacer` fleksibel):** Seluruh area kosong termasuk ruang di bawah baris todo terakhir membuka `MainActivity`.
+- **Unified Quick Popup (`WidgetQuickCaptureActivity`):**
+  - Memakai scrim `#58161513`, surface tema aktif (`Peach`/`Mint` × `System`/`Light`/`Dark`), tipografi `DM Sans`, dan input *bottom-border* `1.5dp` tanpa kotak dengan baris kontrol inline `Urgency` & `Deadline` (serta strip preset tanggal) di bawah garis input, tanpa haptic `CLOCK_TICK` pada toggle kontrol/preset.
+  - **Create Mode:** Input kosong dengan *time-aware placeholder*, tombol aksi kanan `Add`, default `Normal` & `Unscheduled`. Pemilih tanggal/jam otomatis dimulai dari slot waktu mendatang (`WidgetDateFormatter.createDefaultCustomDeadline`) dan menolak tenggat yang sudah lewat (`Choose a time still ahead.`), diselaraskan dengan `WidgetStorage`, `ReversibleTodoEngine`, dan `LarvisBridgeProvider`.
+  - **Edit Mode:** Auto-focus dengan judul existing dan kursor di akhir teks, `Urgency` & `Deadline` terisi nilai terbaru dari SQLite (+ antrean widget), tombol `Add` disembunyikan, serta baris aksi bawah terpisah kiri-kanan: ikon `Trash2` + **`Remove`** berwarna `urgencyUrgent` dengan konfirmasi inline 1-langkah (`Remove` -> `Confirm?`) di sisi kiri, dan pil **`Save`** di sisi kanan. Save atau Remove menyegarkan widget seketika dan kembali ke Home Screen; tap scrim atau tombol Back menutup tanpa menyimpan.
+
+
+## Kalender sobek dan widget Daily Todo · Calendar
+
+Kepala kalender (`CalendarHeaderCard`) mengikuti warna Peach atau Mint dari tema aktif dengan gradasi `bgSubtle` ke `accentSoft`. Label `MMM YYYY` berada di kiri atas bersama pil `Today` di kanan atas saat melihat tanggal selain hari ini, sedangkan hari ini menampilkan ilustrasi bunga botani sesuai tema (`ThemeFlower`: peach blossom di Peach Light, ember lotus bercahaya dengan halo radial di Peach Dark, meadow daisy di Mint Light, dan bioluminescent moonflower dengan halo radial di Mint Dark) di samping angka tanggal editorial `Lora`. Baris aksi bawah memakai `Lora Italic` (`Pin a task on ...` / `Edit tasks on ...`) dengan tombol melingkar `+`; pada tanggal yang sudah lewat, tombol `+` disembunyikan dan baris berganti menjadi `Review tasks on ...` (jika ada tugas) atau keterangan tenang `... has passed · No tasks`. Tepat di bawah kartu kepala terdapat **binder spine** statis (`[ < ]   o   o   [ > ]`) dengan tombol melingkar navigasi bulan di ujung kiri-kanan dan dua rivet jilid 3D di tengah, menyatu rata ke atas tumpukan kertas.
+
+Tumpukan kertas (`TearOffMonthSheet`) memakai `bgSurface` di atas `bgCanvas` dengan dua lapisan tepi kertas dekoratif di bagian bawah (`-4px` dan `-8px`) serta perforasi titik mikro SVG di tepi atas. Lembar aktif dan lembar bulan berikutnya berjalan pada **persistent 2-slot deck** (`Slot 0` & `Slot 1` sama-sama `StyleSheet.absoluteFill` 1:1 tanpa offset atau remount), sehingga saat lembar depan ditarik atau disobek, lembar bulan berikutnya sudah berada tepat di posisinya tanpa geseran. Lapisan bayangan tipis berbasis GPU `opacity` pada lembar belakang memudar halus seiring tarikan tanpa menganimasikan `elevation` Android. Tarikan ke bawah atau diagonal memakai proyeksi momentum (`velocity` + `distance`), rotasi peel natural hingga `±14°`, handoff kecepatan ke `withSpring`, batal otomatis saat di-flick kembali ke atas, dan tanpa getaran haptic.
+
+Teks `SHEET XX/12` dan baris inisial bulan `J F M A M J J A S O N D` tidak lagi digunakan. Mengetuk nama **Bulan** atau **Tahun** pada tajuk kertas membuka `CalendarMonthYearPicker` (grid 2×6 nama bulan lengkap dan grid 3×4 daftar tahun dengan navigasi rentang `<` / `>`) untuk berpindah dalam satu ketukan. Perpindahan bulan non-sobek (`<`, `>`, `Today`, picker) mempertahankan permukaan kertas tetap diam dan hanya menggeser grid tanggal secara arah (`180ms`, `EASE_OUT`), menghormati `useReducedMotion`.
+
+Pada grid enam baris Minggu–Sabtu (`CalendarDayCell`), sel tanpa tugas memusatkan angka dua digit dengan lingkaran penuh `accent` pada hari ini dan cincin `accent` pada tanggal terpilih; angka tanggal lampau dilunakkan dengan `textSecondary`. Sel yang memiliki catatan menempatkan angka ringkas di pojok kiri atas sehingga sticky note kotak miring ber-pushpin merah (+ lencana `+N` untuk beberapa tugas) tampil lega. Mengetuk tanggal lampau yang kosong hanya memilih tanggal tersebut tanpa membuka modal kosong; tanggal lampau yang memiliki riwayat tugas tetap dapat dibuka untuk ditinjau, dicentang/dipulihkan, atau dihapus tanpa tombol `Pin a task`.
+
+Overlay hari (`DayStickyNoteOverlay`) dan pemilih bulan/tahun (`CalendarMonthYearPicker`) memosisikan diri secara terpusat di atas area lembar kalender (tepat di bawah binder spine lewat *top spacer* `flexShrink: 1` yang otomatis mengalah saat keyboard Android muncul) sementara isi lembar kalender di belakangnya memudar menjadi **frosted Gaussian blur** (`filter: blur(6.5)` + `opacity: 0.42`, `185ms` C++ Reanimated CSS transition yang kembali ke `RenderEffect = null` saat diam dan menghormati `useReducedMotion`). Seluruh permukaan kalender memakai `boxShadow` berbasis kanvas dan `needsOffscreenAlphaCompositing` tanpa `elevation` Android, serta transisi buka/tutup terkontrol pada UI thread (`195ms` masuk / `160ms` keluar, `scale 0.965 <-> 1`, `translateY 8 <-> 0`) agar tidak menyisakan bayangan abu-abu (*ghost shadow*) maupun patah saat ditutup. Di dalam `DayStickyNoteOverlay`, tampil **floating date pill** di atas, **stage card** berangka tanggal editorial di kiri atas + area catatan (dropzone putus-putus `Pin a task` saat kosong, daftar catatan bertumpuk, atau editor sticky note miring ber-pushpin 3D tanpa garis bawah form, dilengkapi chip jam & urgency), serta **floating pill bar** di bawah (`Close` + `Pin a task`, atau 4 swatch warna ber-ring + `Trash` + `X` + `✓ Save`). Pembuatan catatan baru di hari ini menolak jam yang sudah lewat (`Choose a time still ahead.`), dan penyimpanan catatan berlangsung sunyi tanpa getaran.
+
+Widget kalender 4×4 (`TearOffCalendarWidgetProvider`) menampilkan 42 sel, pin aktif, dan ilustrasi bunga per-tema (`calendar_flower_peach_light`, `calendar_flower_peach_dark`, `calendar_flower_mint_light`, `calendar_flower_mint_dark` — varian dark memakai radial glow halo `aapt:attr`) dengan palet `WidgetThemePalette`. Panah serta `Today` mengubah bulan pada widget itu saja; header membuka bulan yang ditampilkan di aplikasi (`monthOnly=true`), sedangkan mengetuk tanggal mana pun membuka popup native translucent **`CalendarDayPopupActivity`** (menyerupai `DayStickyNoteOverlay` dalam aplikasi: floating date pill, stage card, sticky note editor miring ber-pushpin, swatch warna, chip jam & urgency, serta centang/hapus langsung tanpa membuka `MainActivity`). Tombol `+` pada banner membuka popup yang sama langsung dalam mode compose untuk hari ini. Perubahan `noteColor` ikut disinkronkan antara widget dan SQLite/JS. Widget daftar tetap mempertahankan quick popup dan checkbox sendiri.

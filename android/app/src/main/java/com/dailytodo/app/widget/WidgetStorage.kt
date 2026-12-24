@@ -48,9 +48,11 @@ object WidgetStorage {
     urgency: WidgetUrgency = WidgetUrgency.NORMAL,
     dueAt: Long? = null,
     createdAt: Long = System.currentTimeMillis(),
+    noteColor: String? = null,
   ): WidgetTodoItem? {
     val title = rawTitle.trim()
     if (title.isEmpty()) return null
+    if (dueAt != null && dueAt <= createdAt) return null
 
     synchronized(lock) {
       val sharedPrefs = prefs(context)
@@ -70,6 +72,7 @@ object WidgetStorage {
         urgency = urgency,
         dueAt = dueAt,
         orderKey = topOrderKey,
+        noteColor = noteColor,
       )
 
       pending.add(
@@ -80,6 +83,7 @@ object WidgetStorage {
           urgency = urgency,
           dueAt = dueAt,
           createdAt = createdAt,
+          noteColor = noteColor,
         )
       )
 
@@ -90,11 +94,7 @@ object WidgetStorage {
         updatedAt = createdAt,
       )
 
-      sharedPrefs
-        .edit()
-        .putString(KEY_PENDING_ACTIONS_JSON, WidgetJsonCodec.serializePendingActions(pending))
-        .putString(KEY_SNAPSHOT_JSON, WidgetJsonCodec.serializeSnapshot(nextSnapshot))
-        .commit()
+      persistMutation(context, sharedPrefs, pending, nextSnapshot)
 
       return createdItem
     }
@@ -132,11 +132,7 @@ object WidgetStorage {
         updatedAt = completedAt,
       )
 
-      sharedPrefs
-        .edit()
-        .putString(KEY_PENDING_ACTIONS_JSON, WidgetJsonCodec.serializePendingActions(pending))
-        .putString(KEY_SNAPSHOT_JSON, WidgetJsonCodec.serializeSnapshot(nextSnapshot))
-        .commit()
+      persistMutation(context, sharedPrefs, pending, nextSnapshot)
 
       return true
     }
@@ -176,6 +172,7 @@ object WidgetStorage {
     urgency: WidgetUrgency = WidgetUrgency.NORMAL,
     dueAt: Long? = null,
     updatedAt: Long = System.currentTimeMillis(),
+    noteColor: String? = null,
   ): WidgetTodoItem? {
     val normalizedId = todoId.trim()
     val title = rawTitle.trim()
@@ -188,12 +185,14 @@ object WidgetStorage {
         .toMutableList()
       val existing = readLatestActiveTodoLocked(context, sharedPrefs, normalizedId, pending)
         ?: return null
+      if (dueAt != null && dueAt != existing.dueAt && dueAt <= updatedAt) return null
 
       var baseSnapshot = readBaseSnapshotLocked(context, sharedPrefs)
       if (applyPendingOverlay(baseSnapshot, pending).activeTodos.none { it.id == normalizedId }) {
         SqliteBootstrapReader.readSnapshot(context)?.let { baseSnapshot = it }
       }
 
+      val resolvedNoteColor = noteColor ?: existing.noteColor
       pending.add(
         PendingWidgetAction.Update(
           actionId = UUID.randomUUID().toString(),
@@ -202,6 +201,7 @@ object WidgetStorage {
           urgency = urgency,
           dueAt = dueAt,
           updatedAt = updatedAt,
+          noteColor = resolvedNoteColor,
         )
       )
 
@@ -211,14 +211,10 @@ object WidgetStorage {
         updatedAt = updatedAt,
       )
 
-      sharedPrefs
-        .edit()
-        .putString(KEY_PENDING_ACTIONS_JSON, WidgetJsonCodec.serializePendingActions(pending))
-        .putString(KEY_SNAPSHOT_JSON, WidgetJsonCodec.serializeSnapshot(nextSnapshot))
-        .commit()
+      persistMutation(context, sharedPrefs, pending, nextSnapshot)
 
       return updatedEffective.activeTodos.find { it.id == normalizedId }
-        ?: existing.copy(title = title, urgency = urgency, dueAt = dueAt)
+        ?: existing.copy(title = title, urgency = urgency, dueAt = dueAt, noteColor = resolvedNoteColor)
     }
   }
 
@@ -258,20 +254,52 @@ object WidgetStorage {
         updatedAt = deletedAt,
       )
 
-      sharedPrefs
-        .edit()
-        .putString(KEY_PENDING_ACTIONS_JSON, WidgetJsonCodec.serializePendingActions(pending))
-        .putString(KEY_SNAPSHOT_JSON, WidgetJsonCodec.serializeSnapshot(nextSnapshot))
-        .commit()
+      persistMutation(context, sharedPrefs, pending, nextSnapshot)
 
       return true
     }
   }
 
+  // Persist first so a killed process or unavailable WAL writer can fall back to JS replay.
+  private fun persistMutation(
+    context: Context,
+    preferences: SharedPreferences,
+    pending: List<PendingWidgetAction>,
+    snapshot: WidgetSnapshot,
+  ) {
+    val actions = WidgetJsonCodec.serializePendingActions(pending)
+    check(preferences.edit()
+      .putString(KEY_PENDING_ACTIONS_JSON, actions)
+      .putString(KEY_SNAPSHOT_JSON, WidgetJsonCodec.serializeSnapshot(snapshot))
+      .commit())
+    if (pending.size != 1) return // JS must replay any existing backlog in order.
+    val committed = runCatching {
+      val extras = android.os.Bundle().apply {
+        putString("payload_json", org.json.JSONObject().put("actions", actions).toString())
+      }
+      val uri = android.net.Uri.parse("content://com.dailytodo.app.larvis.undo")
+      val identity = android.os.Binder.clearCallingIdentity()
+      val response = try {
+        context.contentResolver.call(uri, "apply_widget_action", null, extras)
+      } finally {
+        android.os.Binder.restoreCallingIdentity(identity)
+      }
+      org.json.JSONObject(response?.getString("result_json") ?: "{}").optString("status") == "ok"
+    }.getOrDefault(false)
+    if (committed) preferences.edit().remove(KEY_PENDING_ACTIONS_JSON).commit()
+  }
+
+  fun calendarSnapshot(context: Context): WidgetSnapshot = synchronized(lock) {
+    val base = SqliteBootstrapReader.readSnapshot(context) ?: return readOrBootstrapSnapshot(context)
+    val pending = WidgetJsonCodec.parsePendingActions(prefs(context).getString(KEY_PENDING_ACTIONS_JSON, null))
+    applyPendingOverlay(base, pending)
+  }
+
   /** Reversible writes fail closed when even one queued action (or corrupt queue) is present. */
-  fun hasUnsettledActions(context: Context): Boolean = synchronized(lock) {
+  // The writer calls back while holding a DB transaction. Avoid acquiring the IPC caller's lock.
+  fun hasUnsettledActions(context: Context): Boolean {
     val raw = prefs(context).getString(KEY_PENDING_ACTIONS_JSON,null)
-    if (raw.isNullOrBlank()) false
+    return if (raw.isNullOrBlank()) false
     else runCatching { org.json.JSONArray(raw).length() > 0 }.getOrDefault(true)
   }
 
@@ -354,6 +382,7 @@ object WidgetStorage {
               urgency = action.urgency,
               dueAt = action.dueAt,
               orderKey = 0.0,
+              noteColor = action.noteColor,
             )
           }
         }
@@ -362,6 +391,7 @@ object WidgetStorage {
             title = action.title,
             urgency = action.urgency,
             dueAt = action.dueAt,
+            noteColor = action.noteColor ?: current.noteColor,
           )
         }
         is PendingWidgetAction.Complete,
@@ -397,6 +427,7 @@ object WidgetStorage {
                 urgency = action.urgency,
                 dueAt = action.dueAt,
                 orderKey = minOrder,
+                noteColor = action.noteColor,
               )
             )
             addedCount++
@@ -409,6 +440,7 @@ object WidgetStorage {
               title = action.title,
               urgency = action.urgency,
               dueAt = action.dueAt,
+              noteColor = action.noteColor ?: items[index].noteColor,
             )
           }
         }

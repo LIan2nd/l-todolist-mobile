@@ -20,6 +20,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -58,6 +59,7 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
   private var editingTodoId: String? = null
   private var selectedUrgency: WidgetUrgency = WidgetUrgency.NORMAL
   private var selectedDueAt: Long? = null
+  private var originalDueAt: Long? = null
   private var presetsExpanded: Boolean = false
   private var confirmingRemove: Boolean = false
   private var submitted: Boolean = false
@@ -82,6 +84,11 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
       selectedUrgency = WidgetUrgency.fromWire(savedInstanceState.getString(STATE_URGENCY))
       selectedDueAt = if (savedInstanceState.containsKey(STATE_DUE_AT)) {
         savedInstanceState.getLong(STATE_DUE_AT)
+      } else {
+        null
+      }
+      originalDueAt = if (savedInstanceState.containsKey(STATE_ORIGINAL_DUE_AT)) {
+        savedInstanceState.getLong(STATE_ORIGINAL_DUE_AT)
       } else {
         null
       }
@@ -137,6 +144,7 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
           selectedUrgency = existing.urgency
           selectedDueAt = existing.dueAt
+          originalDueAt = existing.dueAt
           input.setText(existing.title)
         }
         addButton.visibility = View.GONE
@@ -178,36 +186,38 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
     urgencyButton.setOnClickListener {
       resetRemoveConfirmation()
       selectedUrgency = nextUrgency(selectedUrgency)
-      it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
       refreshMetadataControls()
     }
 
     deadlineButton.setOnClickListener {
       resetRemoveConfirmation()
       presetsExpanded = !presetsExpanded
-      it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
       refreshMetadataControls()
     }
 
     presetToday.setOnClickListener {
       resetRemoveConfirmation()
-      selectedDueAt = WidgetDateFormatter.createEndOfDayDeadline(0)
+      val candidate = WidgetDateFormatter.createEndOfDayDeadline(0)
+      if (WidgetDateFormatter.isPastDeadline(candidate)) {
+        Toast.makeText(this, R.string.widget_past_deadline_error, Toast.LENGTH_SHORT).show()
+        return@setOnClickListener
+      }
+      selectedDueAt = candidate
       presetsExpanded = false
-      it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
       refreshMetadataControls()
+      refreshSubmitAction()
     }
 
     presetTomorrow.setOnClickListener {
       resetRemoveConfirmation()
       selectedDueAt = WidgetDateFormatter.createEndOfDayDeadline(1)
       presetsExpanded = false
-      it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
       refreshMetadataControls()
+      refreshSubmitAction()
     }
 
     presetPick.setOnClickListener {
       resetRemoveConfirmation()
-      it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
       launchDateTimePicker()
     }
 
@@ -215,8 +225,8 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
       resetRemoveConfirmation()
       selectedDueAt = null
       presetsExpanded = false
-      it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
       refreshMetadataControls()
+      refreshSubmitAction()
     }
 
     addButton.setOnClickListener { submitTodo() }
@@ -263,6 +273,7 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
     }
     outState.putString(STATE_URGENCY, selectedUrgency.wire)
     selectedDueAt?.let { outState.putLong(STATE_DUE_AT, it) }
+    originalDueAt?.let { outState.putLong(STATE_ORIGINAL_DUE_AT, it) }
     outState.putBoolean(STATE_PRESETS_EXPANDED, presetsExpanded)
     outState.putBoolean(STATE_CONFIRM_REMOVE, confirmingRemove)
   }
@@ -340,8 +351,18 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
     }
   }
 
+  private fun hasInvalidPastDeadline(nowMs: Long = System.currentTimeMillis()): Boolean {
+    return if (editingTodoId == null) {
+      WidgetDateFormatter.isPastDeadline(selectedDueAt, nowMs)
+    } else {
+      selectedDueAt != null &&
+        selectedDueAt != originalDueAt &&
+        WidgetDateFormatter.isPastDeadline(selectedDueAt, nowMs)
+    }
+  }
+
   private fun refreshSubmitAction() {
-    val canSubmit = !input.text?.toString()?.trim().isNullOrEmpty()
+    val canSubmit = !input.text?.toString()?.trim().isNullOrEmpty() && !hasInvalidPastDeadline()
     addButton.isEnabled = canSubmit
     val addColorRes = if (canSubmit) palette.textPrimary else palette.textMuted
     addButton.setTextColor(ContextCompat.getColor(this, addColorRes))
@@ -357,32 +378,42 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
   }
 
   private fun launchDateTimePicker() {
-    val todayStart = WidgetDateFormatter.startOfToday()
+    val nowMs = System.currentTimeMillis()
+    val todayStart = WidgetDateFormatter.startOfToday(nowMs)
+    val initialMs = selectedDueAt?.takeIf { it > nowMs }
+      ?: WidgetDateFormatter.createDefaultCustomDeadline(nowMs)
     val dateCal = Calendar.getInstance().apply {
-      timeInMillis = selectedDueAt?.coerceAtLeast(todayStart) ?: System.currentTimeMillis()
+      timeInMillis = initialMs
     }
     val timeCal = Calendar.getInstance().apply {
-      timeInMillis = selectedDueAt ?: System.currentTimeMillis()
+      timeInMillis = initialMs
     }
     var dateConfirmed = false
     val datePicker = DatePickerDialog(
       this,
       { _, year, month, dayOfMonth ->
         dateConfirmed = true
-        val initialHour = if (selectedDueAt != null) timeCal.get(Calendar.HOUR_OF_DAY) else 18
-        val initialMinute = if (selectedDueAt != null) timeCal.get(Calendar.MINUTE) else 0
+        val initialHour = timeCal.get(Calendar.HOUR_OF_DAY)
+        val initialMinute = timeCal.get(Calendar.MINUTE)
         val timePicker = TimePickerDialog(
           this,
           { _, hourOfDay, minute ->
-            selectedDueAt = WidgetDateFormatter.createCustomDeadline(
+            val candidate = WidgetDateFormatter.createCustomDeadline(
               year,
               month,
               dayOfMonth,
               hourOfDay,
               minute,
             )
+            if (WidgetDateFormatter.isPastDeadline(candidate)) {
+              Toast.makeText(this, R.string.widget_past_deadline_error, Toast.LENGTH_SHORT).show()
+              focusInputAndShowIme()
+              return@TimePickerDialog
+            }
+            selectedDueAt = candidate
             presetsExpanded = false
             refreshMetadataControls()
+            refreshSubmitAction()
             focusInputAndShowIme()
           },
           initialHour,
@@ -439,6 +470,13 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
 
     if (editId != null) {
       if (title.isEmpty()) return
+      if (hasInvalidPastDeadline()) {
+        presetsExpanded = true
+        refreshMetadataControls()
+        refreshSubmitAction()
+        Toast.makeText(this, R.string.widget_past_deadline_error, Toast.LENGTH_SHORT).show()
+        return
+      }
       submitted = true
       if (WidgetStorage.updateTodoFromWidget(this, editId, title, selectedUrgency, selectedDueAt) != null) {
         DailyTodoWidgetUpdater.updateAllWidgets(this)
@@ -450,6 +488,13 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
 
     if (title.isEmpty()) {
       finishWithoutAnimation()
+      return
+    }
+    if (hasInvalidPastDeadline()) {
+      presetsExpanded = true
+      refreshMetadataControls()
+      refreshSubmitAction()
+      Toast.makeText(this, R.string.widget_past_deadline_error, Toast.LENGTH_SHORT).show()
       return
     }
     submitted = true
@@ -495,6 +540,7 @@ class WidgetQuickCaptureActivity : AppCompatActivity() {
     const val STATE_TODO_ID = "state_todo_id"
     const val STATE_URGENCY = "state_urgency"
     const val STATE_DUE_AT = "state_due_at"
+    const val STATE_ORIGINAL_DUE_AT = "state_original_due_at"
     const val STATE_PRESETS_EXPANDED = "state_presets_expanded"
     const val STATE_CONFIRM_REMOVE = "state_confirm_remove"
   }

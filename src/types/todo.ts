@@ -1,3 +1,4 @@
+export type NoteColor = 'yellow' | 'mint' | 'blue' | 'pink';
 export type UrgencyLevel = 'normal' | 'high' | 'urgent';
 
 export type ThemeFamily = 'peach' | 'mint';
@@ -8,6 +9,7 @@ export interface TodoItem {
   id: string;
   title: string;
   urgency: UrgencyLevel;
+  noteColor?: NoteColor | null;
   dueAt: number | null;
   isCompleted: boolean;
   completedAt: number | null;
@@ -19,11 +21,13 @@ export interface TodoItem {
 export interface CreateTodoInput {
   title: string;
   urgency?: UrgencyLevel;
+  noteColor?: NoteColor | null;
   dueAt?: number | null;
 }
 
 export interface UpdateTodoInput {
   title?: string;
   urgency?: UrgencyLevel;
+  noteColor?: NoteColor | null;
   dueAt?: number | null;
 }

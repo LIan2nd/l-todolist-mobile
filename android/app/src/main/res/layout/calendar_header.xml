@@ -1,0 +1,64 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical"
+  android:layout_width="match_parent" android:layout_height="wrap_content">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="62dp"
+    android:gravity="center_vertical" android:id="@+id/calendar_banner" android:background="@drawable/calendar_peach_light"
+    android:paddingHorizontal="12dp" android:orientation="horizontal">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+      android:layout_height="wrap_content" android:orientation="vertical">
+      <TextView android:id="@+id/calendar_month" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="DEC 2026" android:letterSpacing="0.12"
+        android:fontFamily="@font/dm_sans_medium" android:textSize="10dp" android:textColor="@color/widget_peach_light_text_primary"/>
+      <LinearLayout android:layout_width="match_parent" android:layout_height="32dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/calendar_number" android:layout_width="wrap_content"
+          android:layout_height="wrap_content" android:text="23" android:includeFontPadding="false"
+          android:textColor="@color/widget_peach_light_text_primary" android:fontFamily="@font/lora_medium" android:textSize="27dp"/>
+        <TextView android:id="@+id/calendar_summary" android:layout_width="wrap_content"
+          android:layout_height="wrap_content" android:layout_marginStart="5dp"
+          android:textColor="@color/widget_peach_light_text_primary" android:fontFamily="@font/dm_sans_medium" android:textSize="10dp" android:text="Wed\n3 pinned"/>
+      </LinearLayout>
+    </LinearLayout>
+    <ImageView android:id="@+id/calendar_flower" android:src="@drawable/calendar_flower_peach_light"
+      android:layout_width="36dp" android:layout_height="36dp" android:layout_marginEnd="5dp"/>
+    <TextView android:id="@+id/calendar_today" android:fontFamily="@font/dm_sans_medium" android:layout_width="44dp"
+      android:layout_height="30dp" android:text="Today" android:gravity="center"
+      android:textColor="@color/widget_peach_light_text_primary" android:textSize="11dp" android:contentDescription="Today"
+      android:visibility="gone" android:background="@drawable/calendar_pill"/>
+    <TextView android:id="@+id/calendar_previous" android:layout_width="29dp"
+      android:layout_height="30dp" android:text="‹" android:gravity="center"
+      android:textColor="@color/widget_peach_light_text_primary" android:textSize="24dp" android:contentDescription="Previous month"
+      android:includeFontPadding="false"/>
+    <TextView android:id="@+id/calendar_next" android:layout_width="29dp"
+      android:layout_height="30dp" android:text="›" android:gravity="center"
+      android:textColor="@color/widget_peach_light_text_primary" android:textSize="24dp" android:contentDescription="Next month"
+      android:includeFontPadding="false"/>
+    <TextView android:id="@+id/calendar_add" android:layout_width="30dp"
+      android:layout_height="30dp" android:text="+" android:gravity="center"
+      android:textColor="@color/widget_peach_light_text_primary" android:textSize="20dp" android:contentDescription="Pin a task"
+      android:background="@drawable/calendar_pill"/>
+  </LinearLayout>
+  <TextView android:layout_width="match_parent" android:layout_height="11dp"
+    android:id="@+id/calendar_spine" android:background="@color/widget_peach_light_accent_soft"
+    android:textColor="@color/widget_peach_light_bg_canvas" android:gravity="center"
+    android:includeFontPadding="false" android:textSize="9dp" android:text="●　　　　　　　　　●"/>
+  <TextView android:layout_width="match_parent" android:layout_height="7dp" android:singleLine="true"
+    android:id="@+id/calendar_perforation" android:textColor="@color/widget_peach_light_input_border_idle" android:includeFontPadding="false" android:gravity="center"
+    android:textSize="7dp" android:text="– – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – – "/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="15dp"
+    android:orientation="horizontal" android:paddingHorizontal="5dp">
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+      android:layout_height="match_parent" android:id="@+id/weekday_sun" android:text="SUN" android:textSize="9dp" android:fontFamily="@font/dm_sans_medium" android:textColor="@color/widget_peach_light_text_secondary"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+      android:layout_height="match_parent" android:id="@+id/weekday_mon" android:text="MON" android:textSize="9dp" android:fontFamily="@font/dm_sans_medium" android:textColor="@color/widget_peach_light_text_secondary"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+      android:layout_height="match_parent" android:id="@+id/weekday_tue" android:text="TUE" android:textSize="9dp" android:fontFamily="@font/dm_sans_medium" android:textColor="@color/widget_peach_light_text_secondary"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+      android:layout_height="match_parent" android:id="@+id/weekday_wed" android:text="WED" android:textSize="9dp" android:fontFamily="@font/dm_sans_medium" android:textColor="@color/widget_peach_light_text_secondary"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+      android:layout_height="match_parent" android:id="@+id/weekday_thu" android:text="THU" android:textSize="9dp" android:fontFamily="@font/dm_sans_medium" android:textColor="@color/widget_peach_light_text_secondary"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+      android:layout_height="match_parent" android:id="@+id/weekday_fri" android:text="FRI" android:textSize="9dp" android:fontFamily="@font/dm_sans_medium" android:textColor="@color/widget_peach_light_text_secondary"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:gravity="center"
+      android:layout_height="match_parent" android:id="@+id/weekday_sat" android:text="SAT" android:textSize="9dp" android:fontFamily="@font/dm_sans_medium" android:textColor="@color/widget_peach_light_text_secondary"/>
+  </LinearLayout>
+</LinearLayout>

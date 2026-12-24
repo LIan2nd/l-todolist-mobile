@@ -71,7 +71,9 @@ export const TodoRow = memo(function TodoRow({
     checkboxScale.set(reduceMotion
       ? 1
       : withSequence(withTiming(0.85, { duration: 70 }), withSpring(1, { duration: 170, dampingRatio: 0.8 })));
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!todo.isCompleted) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
     if (todo.isCompleted || reduceMotion) {
       onToggle(todo.id);
       return;
@@ -81,7 +83,7 @@ export const TodoRow = memo(function TodoRow({
   }, [checkboxScale, onToggle, reduceMotion, todo.id, todo.isCompleted]);
 
   const startDrag = useCallback(() => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     drag?.();
   }, [drag]);
 

@@ -10,6 +10,10 @@ object DailyTodoWidgetNotifier {
   private const val EVENT_PENDING_ACTIONS = "DailyTodoWidgetPendingActions"
   private const val EVENT_CAPTURE_REQUESTED = "DailyTodoWidgetCaptureRequested"
 
+  private val calendarRequest = java.util.concurrent.atomic.AtomicReference<String?>()
+
+  fun consumeCalendarRequest(): String? = calendarRequest.getAndSet(null)
+
   private val pendingCapture = AtomicBoolean(false)
 
   @Volatile
@@ -26,7 +30,20 @@ object DailyTodoWidgetNotifier {
   }
 
   fun handleLaunchIntent(intent: Intent?) {
+    if (intent?.getStringExtra("openMode") == "calendar") {
+      val request = org.json.JSONObject()
+        .put("openMode", "calendar")
+        .put("focusDate", intent.getStringExtra("focusDate"))
+        .put("autoCompose", intent.getBooleanExtra("autoCompose", false))
+        .put("monthOnly", intent.getBooleanExtra("monthOnly", false))
+      intent.removeExtra("openMode")
+      pendingCapture.set(false)
+      calendarRequest.set(request.toString())
+      emit(EVENT_CAPTURE_REQUESTED)
+      return
+    }
     if (intent?.action != ACTION_CAPTURE_TODO) return
+    calendarRequest.set(null)
     pendingCapture.set(true)
     emit(EVENT_CAPTURE_REQUESTED)
   }

@@ -57,6 +57,11 @@ class DailyTodoWidgetModule(
   }
 
   @ReactMethod
+  fun consumeCalendarRequest(promise: Promise) {
+    promise.resolve(DailyTodoWidgetNotifier.consumeCalendarRequest())
+  }
+
+  @ReactMethod
   fun consumeCaptureRequest(promise: Promise) {
     promise.resolve(DailyTodoWidgetNotifier.consumeCaptureRequest())
   }

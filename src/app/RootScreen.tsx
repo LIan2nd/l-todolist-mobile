@@ -1,4 +1,6 @@
-import { Bell, ListChecks, Palette } from 'lucide-react-native';
+import { TearOffCalendarMode } from '../components/calendar/TearOffCalendarMode.tsx';
+import { parseCalendarRequest, type CalendarRequest } from '../utils/calendarGrid.ts';
+import { Bell, CalendarDays, ListChecks, Palette } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist';
@@ -9,7 +11,6 @@ import ReanimatedDrawerLayout, {
   type DrawerLayoutMethods,
 } from 'react-native-gesture-handler/ReanimatedDrawerLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 
 import { BottomBorderInput, type BottomBorderInputHandle } from '../components/BottomBorderInput.tsx';
 import { CompletedDrawer } from '../components/CompletedDrawer.tsx';
@@ -25,7 +26,7 @@ import type { TodoItem } from '../types/todo.ts';
 import { runAfterKeyboardDismiss } from '../utils/keyboard.ts';
 import { getEmptyStateCopy } from '../utils/emptyStateCopy.ts';
 import { countCompletedToday } from '../utils/groupCompletedByDate.ts';
-import { nativeReminderBridge, nativeWidgetBridge } from '../widget/nativeWidgetBridge.ts';
+import { consumeCalendarRequest, nativeReminderBridge, nativeWidgetBridge } from '../widget/nativeWidgetBridge.ts';
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
@@ -41,6 +42,8 @@ export function RootScreen() {
   const editSheetRef = useRef<EditTodoSheetHandle>(null);
   const reminderSheetRef = useRef<ReminderSheetHandle>(null);
   const themeSheetRef = useRef<ThemeSheetHandle>(null);
+  const [launchReady, setLaunchReady] = useState(!nativeWidgetBridge.isSupported);
+  const [calendar, setCalendar] = useState<CalendarRequest | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [remindersReady, setRemindersReady] = useState(true);
   const { preference, colors } = useAppTheme();
@@ -84,7 +87,17 @@ export function RootScreen() {
     return () => subscription.remove();
   }, [isDrawerOpen]);
 
+  const openCalendar = useCallback((request: CalendarRequest) => {
+    Keyboard.dismiss();
+    drawerRef.current?.closeDrawer();
+    editSheetRef.current?.dismiss();
+    reminderSheetRef.current?.dismiss();
+    themeSheetRef.current?.dismiss();
+    setCalendar(request);
+  }, []);
+
   const triggerCaptureFocus = useCallback(() => {
+    setCalendar(null);
     drawerRef.current?.closeDrawer();
     editSheetRef.current?.dismiss();
     reminderSheetRef.current?.dismiss();
@@ -96,6 +109,11 @@ export function RootScreen() {
     if (!nativeWidgetBridge.isSupported) return undefined;
 
     const checkPendingCapture = () => {
+      void consumeCalendarRequest().then((value) => {
+        const request = parseCalendarRequest(value);
+        if (request) openCalendar(request);
+        setLaunchReady(true);
+      }, () => setLaunchReady(true));
       void nativeWidgetBridge.consumeCaptureRequest().then((requested) => {
         if (requested) triggerCaptureFocus();
       });
@@ -111,7 +129,7 @@ export function RootScreen() {
       captureSubscription();
       appStateSubscription.remove();
     };
-  }, [triggerCaptureFocus]);
+  }, [openCalendar, triggerCaptureFocus]);
 
   const openEditor = useCallback((todo: TodoItem) => {
     runAfterKeyboardDismiss(() => {
@@ -149,13 +167,11 @@ export function RootScreen() {
     const todo = activeTodos[from];
     if (todo === undefined || from === to) return;
     reorderTodo(todo.id, to);
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [activeTodos, reorderTodo]);
 
   const openDrawer = useCallback(() => {
     runAfterKeyboardDismiss(() => {
       drawerRef.current?.openDrawer();
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     });
   }, []);
 
@@ -190,6 +206,9 @@ export function RootScreen() {
     />
   ), [clearCompleted, closeDrawer, colors, completedTodos, deleteTodo, restoreCompleted]);
 
+  // Let the initial widget intent choose which input (if any) owns the keyboard.
+  if (!launchReady) return null;
+
   return (
     <>
       <ReanimatedDrawerLayout
@@ -206,7 +225,8 @@ export function RootScreen() {
         onDrawerOpen={() => setIsDrawerOpen(true)}
         onDrawerClose={() => setIsDrawerOpen(false)}
       >
-        <View style={[styles.screen, { paddingTop: insets.top }]}> 
+        <View style={[styles.screen, { paddingTop: insets.top }]}
+          importantForAccessibility={calendar ? 'no-hide-descendants' : 'auto'}>
           <View style={styles.topBar}>
             <View style={styles.dateGroup}>
               <Pressable
@@ -217,9 +237,17 @@ export function RootScreen() {
               >
                 <ListChecks color={colors.accent} size={20} strokeWidth={1.75} />
               </Pressable>
-              <Text style={styles.date}>{DATE_FORMATTER.format(new Date())}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.date}>{DATE_FORMATTER.format(new Date())}</Text>
             </View>
             <View style={styles.topActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open calendar"
+                onPress={() => openCalendar({ date: new Date(), overlay: null })}
+                style={styles.iconButton}
+              >
+                <CalendarDays color={colors.textPrimary} size={20} strokeWidth={1.75} />
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Configure deadline reminders"
@@ -239,7 +267,7 @@ export function RootScreen() {
               </Pressable>
             </View>
           </View>
-          <BottomBorderInput ref={inputRef} colors={colors} onSubmit={addTodo} />
+          <BottomBorderInput ref={inputRef} active={calendar === null} colors={colors} onSubmit={addTodo} />
           <View style={styles.listSpace} />
           <DraggableFlatList
             data={activeTodos}
@@ -259,6 +287,7 @@ export function RootScreen() {
           />
         </View>
       </ReanimatedDrawerLayout>
+      {calendar && <TearOffCalendarMode request={calendar} onClose={() => setCalendar(null)} />}
       <UndoToast visible={undoTodo !== null} colors={colors} onUndo={undoDelete} />
       <EditTodoSheet ref={editSheetRef} colors={colors} onSave={updateTodo} />
       <ReminderSheet
@@ -288,8 +317,9 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
       top: 10,
       width: 7,
     },
-    dateGroup: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
+    dateGroup: { flexShrink: 1, alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
     date: {
+      flexShrink: 1,
       color: colors.textPrimary,
       fontFamily: fontFamily.editorialMedium,
       fontSize: 22,

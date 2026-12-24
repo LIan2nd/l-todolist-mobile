@@ -8,7 +8,6 @@ import { Check } from 'lucide-react-native';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 
 import {
   fontFamily,
@@ -70,12 +69,10 @@ export const ThemeSheet = forwardRef<ThemeSheetHandle, ThemeSheetProps>(function
 
   const selectFamily = useCallback((family: ThemeFamily) => {
     onChange(withThemeFamily(value, family));
-    void Haptics.selectionAsync();
   }, [onChange, value]);
 
   const selectMode = useCallback((mode: ThemeMode) => {
     onChange(withThemeMode(value, mode));
-    void Haptics.selectionAsync();
   }, [onChange, value]);
 
   const selectedFamily = getThemeFamily(value);

@@ -27,6 +27,10 @@ object WidgetDateFormatter {
     return dueAtMs != null && nowMs > dueAtMs
   }
 
+  fun isPastDeadline(dueAtMs: Long?, nowMs: Long = System.currentTimeMillis()): Boolean {
+    return dueAtMs != null && dueAtMs <= nowMs
+  }
+
   fun startOfToday(nowMs: Long = System.currentTimeMillis()): Long {
     return getDayStart(nowMs)
   }
@@ -40,6 +44,42 @@ object WidgetDateFormatter {
     calendar.set(Calendar.SECOND, 0)
     calendar.set(Calendar.MILLISECOND, 0)
     return calendar.timeInMillis
+  }
+
+  fun createDefaultCustomDeadline(nowMs: Long = System.currentTimeMillis()): Long {
+    val todayEnd = createEndOfDayDeadline(0, nowMs)
+    if (todayEnd <= nowMs) {
+      return Calendar.getInstance().apply {
+        timeInMillis = nowMs
+        add(Calendar.DAY_OF_YEAR, 1)
+        set(Calendar.HOUR_OF_DAY, 9)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+      }.timeInMillis
+    }
+
+    val nowCal = Calendar.getInstance().apply { timeInMillis = nowMs }
+    val buffered = Calendar.getInstance().apply {
+      timeInMillis = nowMs + 15 * 60_000L
+      set(Calendar.SECOND, 0)
+      set(Calendar.MILLISECOND, 0)
+      val minutes = get(Calendar.MINUTE)
+      val remainder = minutes % 30
+      if (remainder != 0) {
+        add(Calendar.MINUTE, 30 - remainder)
+      }
+    }
+
+    val crossedDay =
+      buffered.get(Calendar.YEAR) != nowCal.get(Calendar.YEAR) ||
+        buffered.get(Calendar.DAY_OF_YEAR) != nowCal.get(Calendar.DAY_OF_YEAR)
+
+    return if (crossedDay || buffered.timeInMillis > todayEnd) {
+      todayEnd
+    } else {
+      buffered.timeInMillis
+    }
   }
 
   fun createCustomDeadline(year: Int, month: Int, dayOfMonth: Int, hourOfDay: Int, minute: Int): Long {

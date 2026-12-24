@@ -28,6 +28,23 @@ function createFixture() {
   return { database, repository, scheduled, store };
 }
 
+test('note color survives storage, widget edit, completion, delete and undo', () => {
+  const { database, repository, store } = createFixture();
+  const actions = store.getState();
+  actions.addTodo({ title: 'Paper', dueAt: 1_800_000_000_000, noteColor: 'blue' });
+  const todo = repository.getActiveTodos()[0];
+  assert.equal(todo.noteColor, 'blue');
+  actions.updateTodo(todo.id, { noteColor: 'mint' });
+  repository.updateFromWidget({ id: todo.id, title: 'Changed', updatedAt: todo.updatedAt + 10 });
+  actions.hydrate();
+  assert.equal(store.getState().activeTodos[0].noteColor, 'mint');
+  actions.toggleTodo(todo.id);
+  actions.deleteTodo(todo.id);
+  actions.undoDelete();
+  assert.equal(repository.getCompletedTodos()[0].noteColor, 'mint');
+  database.close();
+});
+
 test('hydrate synchronizes todos and theme from local storage', () => {
   const { database, repository, store } = createFixture();
   repository.create({ title: 'Stored task' });
@@ -138,5 +155,45 @@ test('optimistic add rolls state back when persistence fails', () => {
 
   assert.throws(() => store.getState().addTodo({ title: 'Cannot persist' }), /disk full/);
   assert.equal(store.getState().activeTodos.length, 0);
+  database.close();
+});
+
+test('addTodo refuses past deadlines while updateTodo preserves edits on already-overdue tasks', () => {
+  const { database, repository, store } = createFixture();
+
+  store.getState().addTodo({ title: 'Past task', dueAt: 1_699_999_000_000 });
+  assert.equal(store.getState().activeTodos.length, 0);
+  assert.equal(repository.getActiveTodos().length, 0);
+
+  // Insert an already-overdue historical todo directly into storage and hydrate.
+  repository.insert({
+    id: 'overdue-1',
+    title: 'Old overdue task',
+    urgency: 'normal',
+    dueAt: 1_600_000_000_000,
+    isCompleted: false,
+    completedAt: null,
+    orderKey: 0,
+    createdAt: 1_500_000_000_000,
+    updatedAt: 1_500_000_000_000,
+  });
+  store.getState().hydrate();
+
+  // Editing title/urgency without changing the overdue dueAt is allowed.
+  store.getState().updateTodo('overdue-1', {
+    title: 'Clarified overdue task',
+    urgency: 'urgent',
+    dueAt: 1_600_000_000_000,
+  });
+  assert.equal(store.getState().activeTodos[0].title, 'Clarified overdue task');
+  assert.equal(store.getState().activeTodos[0].urgency, 'urgent');
+
+  // Assigning a new past deadline is blocked.
+  store.getState().updateTodo('overdue-1', {
+    title: 'Should not apply',
+    dueAt: 1_650_000_000_000,
+  });
+  assert.equal(store.getState().activeTodos[0].title, 'Clarified overdue task');
+  assert.equal(store.getState().activeTodos[0].dueAt, 1_600_000_000_000);
   database.close();
 });

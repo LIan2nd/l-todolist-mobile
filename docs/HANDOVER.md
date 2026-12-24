@@ -1,6 +1,67 @@
 # Daily Todo App — Development Handover
 
-## Status terakhir · 20 Desember 2026
+## Rilis v0.2.0 · Kalender sobek, popup hari widget, bunga per-tema & proteksi tenggat · 24 Desember 2026
+
+Versi resmi aplikasi dinaikkan dari `0.1.0` (`versionCode 1`) ke **`0.2.0` (`versionCode 2`)** pada `package.json`, `package-lock.json`, `app.json`, dan `android/app/build.gradle` serta ditandai dengan git tag `v0.2.0`.
+
+Pembaruan UX, visual, fisika gerak, serta proteksi tenggat waktu lampau di seluruh permukaan aplikasi dan native Android:
+
+- **Zero-shift 2-slot deck & fisika peel (`TearOffMonthSheet.tsx`, `TearOffCalendarMode.tsx`, `calendarMotion.ts`):**
+  - Menghapus `key={YYYY-MM}` agar kalender tidak remount tiap ganti bulan; `Slot 0` dan `Slot 1` sama-sama duduk 1:1 di `StyleSheet.absoluteFill` sehingga lembar bulan berikutnya sudah berada tepat di posisinya tanpa geseran saat lembar depan selesai disobek.
+  - Menambahkan 2 lapisan tepi tumpukan kertas dekoratif (`-4px`, `-8px`), perforasi titik mikro SVG, dan bayangan tipis berbasis GPU `opacity` pada lembar belakang (tanpa animasi `elevation`).
+  - Gestur `Gesture.Pan()` dimemoize dengan proyeksi momentum (`velocity` + `distance`), rotasi peel diagonal hingga `±14°`, handoff kecepatan ke `withSpring`, batal otomatis saat flick ke atas, dan pergeseran arah (`180ms`, `EASE_OUT`) hanya pada grid tanggal untuk perpindahan non-sobek.
+- **Binder spine navigation, Month/Year picker & desain ulang kartu hari (`CalendarHeaderCard.tsx`, `CalendarMonthYearPicker.tsx`, `CalendarDayCell.tsx`, `DayStickyNoteOverlay.tsx`):**
+  - Menghapus teks `SHEET XX/12` dan baris inisial bulan `J..D`. Tombol `<` dan `>` dipindah ke ujung kiri-kanan **binder spine** bersama dua rivet 3D; mengetuk nama **Bulan** atau **Tahun** pada kertas membuka `CalendarMonthYearPicker` (daftar bulan lengkap 2×6 dan daftar tahun 3×4).
+  - Pil `Today` ditempatkan di kanan atas banner saat di luar hari ini, dan baris aksi bawah memakai `Lora Italic`.
+  - `CalendarDayCell` memusatkan tanggal reguler dengan lingkaran aksen pada Today, serta memindahkan angka ke pojok kiri atas pada tanggal ber-catatan agar sticky note kotak miring lebih lega.
+  - `DayStickyNoteOverlay` memakai *floating date pill*, *stage card* berangka tanggal di kiri atas + sticky note ber-pushpin 3D (tanpa garis bawah input di dalam catatan), chip jam & urgency, serta *floating pill bar* di bawah.
+- **Calm haptic restraint (`TearOffMonthSheet.tsx`, `DayStickyNoteOverlay.tsx`, `RootScreen.tsx`, `BottomBorderInput.tsx`, `TodoRow.tsx`, `ThemeSheet.tsx`, `ReminderSheet.tsx`, `CompletedLogRow.tsx`, `WidgetQuickCaptureActivity.kt`):**
+  - Menghapus getaran saat sobek kalender, simpan catatan, buka drawer, lepas drag, toggle kontrol input/tema/pengingat/arsip, serta 6 `CLOCK_TICK` pada popup widget cepat.
+  - Menyisakan satu `ImpactFeedbackStyle.Light` pada centang selesai (hanya saat menyelesaikan), mulai drag-reorder, dan swipe hapus di daftar utama.
+- **Eliminasi ghost shadow Android, frosted blur lembar kalender & transisi tutup terkendali (`TearOffCalendarMode.tsx`, `TearOffMonthSheet.tsx`, `DayStickyNoteOverlay.tsx`, `CalendarMonthYearPicker.tsx`, `CalendarDayCell.tsx`, `CalendarHeaderCard.tsx`):**
+  - Menghapus seluruh `elevation` pada komponen kalender (`rg -n "elevation" src/components/calendar/` = 0) dan menggantinya dengan canvas `boxShadow` + `needsOffscreenAlphaCompositing` pada grup overlay/lembar agar bayangan ikut menyatu ke tekstur alpha tunggal tanpa meninggalkan garis abu-abu (*ghost shadow*) saat ditutup di Android Fabric.
+  - Mengganti animasi `entering`/`exiting` terpisah pada `DayStickyNoteOverlay`, `CalendarMonthYearPicker`, dan `TearOffCalendarMode` dengan animasi UI-thread terkendali berbasis `SharedValue` (`195ms`/`160ms` untuk kartu hari, `195ms`/`155ms` untuk picker, `190ms`/`155ms` untuk mode kalender) yang hanya melepas mount lewat `scheduleOnRN` setelah animasi selesai.
+  - Menambahkan efek *frosted blur* GPU-native di belakang overlay melalui transisi CSS C++ Reanimated 4 (`filter: blur(0) <-> blur(6.5)` + `opacity: 1 <-> 0.42`, `185ms`, mematuhi `useReducedMotion`) pada isi lembar kalender di bawah perforasi titik, serta menonaktifkan gestur pan selama overlay terbuka (`Gesture.Pan().enabled(!frosted)`).
+  - Mengukur posisi `deckTop` dari container kalender dan meneruskannya sebagai `topOffset` dengan spacer `flexShrink: 1` serta batas `maxHeight: 206` pada daftar catatan, sehingga pil tanggal tidak pernah menumpuk di atas binder spine/banner atas dan tetap terangkat mulus di atas keyboard Android saat mengedit.
+- **Proteksi tenggat waktu lewat di semua jalur pembuatan to-do:**
+  - Utility & data boundary: `isPastDeadline`, `canSubmitTodo`, `createDefaultCustomDeadline` (`src/utils/todoForm.ts`), `isPastCalendarDay`, `setMonthYear`, `yearPageStart` (`src/utils/calendarGrid.ts`), serta penegakan di `useTodoStore.ts` dan `todoRepository.ts` (`create`, `createFromWidget`, `update`, `updateFromWidget`).
+  - UI App: `BottomBorderInput.tsx` (deteksi draf kadaluarsa `· passed` + nonaktifkan `Add`), `DeadlineSheet.tsx` (default slot waktu mendatang + pesan `"Choose a time still ahead."`), dan mode kalender (tanggal lampau menyembunyikan tombol `+` / `Pin a task`, tap tanggal lampau kosong tidak membuka modal, dan editor hari ini menolak jam yang sudah lewat).
+  - Android Native: `WidgetDateFormatter.kt`, `WidgetQuickCaptureActivity.kt` (menghapus default jam `18:00` yang sudah lewat di sore/malam + validasi submit), `WidgetStorage.kt`, `TearOffCalendarWidgetProvider.kt` (`monthOnly=true` pada sel lampau kosong), `ReversibleTodoEngine.kt`, `LarvisBridgeProvider.kt`, dan `strings.xml`.
+
+- **Popup hari native pada widget kalender, bunga per-tema bercahaya & penghapusan hint tear-off (`CalendarDayPopupActivity.kt`, `TearOffCalendarWidgetProvider.kt`, `TearOffMonthSheet.tsx`, `CalendarHeaderCard.tsx`):**
+  - Menambahkan `CalendarDayPopupActivity` (`activity_calendar_day_popup.xml`, terdaftar di `AndroidManifest.xml` dan `plugins/withDailyTodoWidget.cjs` lewat `ensureCalendarDayPopupActivity`) sehingga mengetuk tanggal mana pun pada widget kalender (atau tombol `+`) membuka popup translucent native yang menyerupai `DayStickyNoteOverlay` dalam aplikasi (floating date pill, stage card, sticky note editor miring ber-pushpin, swatch warna, chip jam & urgency, centang/hapus langsung, dan validasi tenggat waktu lampau) tanpa membuka `MainActivity`.
+  - Mempertahankan `noteColor` di seluruh alur sinkronisasi create/update antara widget dan SQLite/JS (`WidgetModels.kt`, `WidgetStorage.kt`, `WidgetActionWriter.kt`, `src/types/widget.ts`, `src/widget/widgetSerializer.ts`, `src/widget/widgetSyncController.ts`, `src/db/todoRepository.ts`).
+  - Menghapus teks `"PULL TO TEAR OFF"` dan ikon panah bawah dari lembar kalender dalam aplikasi (`TearOffMonthSheet.tsx`).
+  - Mengganti `PaperDaisy` tunggal menjadi 4 aset bunga botani khusus per-tema (`peach-light`: peach blossom, `peach-dark`: ember lotus bercahaya dengan halo radial, `mint-light`: meadow daisy, `mint-dark`: bioluminescent moonflower dengan halo radial) baik di SVG dalam aplikasi (`CalendarHeaderCard.tsx`) maupun 4 VectorDrawable Android (`calendar_flower_*.xml` dengan `aapt:attr` radial gradient pada varian dark).
+
+### Verifikasi build & instalasi · 24 Desember 2026 (20.14 WIB)
+
+- **TypeScript & JS Tests (`npm run check`):** `tsc --noEmit` 0 error; **78/78** tes JS lulus (termasuk uji tambahan `noteColor` di `tests/todoRepository.test.mjs` dan `ensureCalendarDayPopupActivity` di `tests/widgetPlugin.test.mjs`).
+- **Audit `elevation` Kalender (`rg -n "elevation" src/components/calendar/`):** `0` kecocokan.
+- **Android Unit Tests (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:testDebugUnitTest --offline`):** `BUILD SUCCESSFUL in 26s` (termasuk uji `noteColor` round-trip di `WidgetModelsAndOverlayTest.kt`).
+- **Android Release Build (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --offline --max-workers=2`):** `BUILD SUCCESSFUL in 1m 33s`; `android/app/build/outputs/apk/release/app-release.apk` (`36,830,897 bytes`, SHA-256 `8800ad54a5023710b718ce09b26ad7d0e35f21843247880dc9a0095f63412767`).
+- **Instalasi Perangkat (`adb -s RRCWB01YXXZ install -r android/app/build/outputs/apk/release/app-release.apk`):** `Success` di Samsung `SM_A346E` (`RRCWB01YXXZ`) tanpa menghapus data pengguna.
+
+## Kalender sobek (iterasi awal) · 24 Desember 2026
+
+Home membuka daftar todo. Ikon kalender di sebelah lonceng menampilkan `TearOffCalendarMode` di atas Home sehingga draf input tetap tersimpan. Tombol kembali Android menutup kartu hari lalu kembali ke daftar. Kartu menggunakan aksi Zustand yang sama dengan Home. Deadline tanpa pilihan jam mengikuti preset 23.59 lokal.
+
+- Kalender memakai Lora untuk tanggal, DM Sans untuk isi, serta palet Peach atau Mint sesuai preferensi Home. Nilai warna catatan tetap berupa nama, sehingga tampilan baru berlaku untuk catatan yang sudah ada. Widget memakai `WidgetThemePalette`. Lihat [panduan desain](DESIGN.md#kalender-sobek-dan-widget-daily-todo--calendar).
+- `calendarMotion.ts` mengatur fade 180/140 ms dan pengembalian lembar tanpa pantulan. Hanya gerakan jari yang menggeser atau memiringkan kertas. Aplikasi menunggu intent awal sebelum menentukan fokus keyboard Home atau editor.
+- `src/db/schema.ts` memigrasikan v1 ke v2 dalam transaksi dengan `ALTER TABLE todos ADD COLUMN note_color TEXT DEFAULT NULL`. Warna lama ditentukan dari karakter terakhir ID. Bridge Undo menerima WAL v1 dan v2, termasuk token lama. Warna ikut dalam snapshot Undo.
+- `WidgetStorage` menyimpan antrean sebelum mengirim aksi widget ke penulis SQLite privat di proses `:larvis_undo`. Jika database belum siap, penulisan gagal, atau ada antrean lama, kedua widget memakai perubahan tertunda dan JS merekonsiliasinya berurutan saat aktif. Zustand membaca ulang SQLite setelah notifikasi native dan saat aplikasi kembali aktif.
+- `DailyTodoWidgetUpdater.updateAllWidgets` memperbarui daftar, kalender, dan pengingat. `TearOffCalendarWidgetProvider` membaca SQLite melalui `SqliteBootstrapReader` dengan fallback snapshot. Preferensi `tear_off_months` menyimpan bulan per ID saat menelusuri bulan lain. Today kembali mengikuti bulan perangkat. Pergantian tanggal, jam, zona waktu, dan pembaruan 30 menit memicu render.
+- `MainActivity` meneruskan intent awal dan `onNewIntent` ke `DailyTodoWidgetNotifier`. JS mengambil permintaan sekali. `openMode=calendar` dan `focusDate=YYYY-MM-DD` membuka kartu hari, `autoCompose=true` membuka editor, dan `monthOnly=true` menampilkan lembar bulan. Tanggal dibaca memakai kalender lokal.
+- Tes JS mencakup migrasi, persistensi, intent dan tanggal lokal. Tes JVM mencakup grid, perubahan tahun, aksi native dan token. Jalankan `npm run check` lalu `./gradlew :app:testDebugUnitTest :app:assembleDebug` dari `android/` dengan JDK 17 untuk bagian native.
+
+### Verifikasi kalender di Galaxy A34
+
+- TypeScript lulus. Seluruh 72 tes JS dan 29 tes JVM lulus. Build debug serta rilis ARM64 berhasil. APK rilis dipasang dengan `adb install -r` pada 24 Desember 2026 pukul 18.29 WIB.
+- `dumpsys appwidget` menunjukkan dua instance aktif pada profil utama. Widget Todo berada di halaman semula dan kalender di halaman terakhir. Ketukan tanggal 17 dan 29 membuka kartu yang sesuai. Input Home tidak mengambil fokus ketika kartu hari terbuka dari widget.
+- Uji mencakup gestur pendek, sobekan Desember ke Januari, panah, strip bulan, Today, tambah, edit judul dan warna, centang dari widget daftar, pulihkan, serta hapus dari kalender. Kedua widget mengikuti perubahan. Entri sementara dihapus dan dua todo aktif awal masih tampil. Preferensi kembali ke Mint System.
+- Perforasi memakai resource warna aksen. Latar kalender memakai ImageView agar One UI memperbarui kertas bersama warna teks. Pergantian Peach Dark ke Mint System sudah diperiksa di launcher. Log crash kosong sejak instalasi terakhir. Rollover tengah malam dan frame rate belum diukur pada perangkat.
+
+## Status · 20 Desember 2026
 
 Build rilis ARM64 `com.dailytodo.app` terpasang sebagai pembaruan di Samsung Galaxy A34 tanpa menghapus data. Ikon dan layar pembuka memakai centang mint, titik peach, dan latar `#102F2C`. [Panduan desain](DESIGN.md#identitas-aplikasi) mencatat aset sumber. Saat mengganti aset, selaraskan `app.json` dengan ikon launcher, gambar pembuka, dan warna di `android/app/src/main/res/`.
 

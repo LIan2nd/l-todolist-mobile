@@ -30,6 +30,7 @@ class AndroidTodoUndoStore(private val pendingWidgetActions: () -> Boolean, priv
   override fun saveTodo(row: UndoTodoRow) {
     val values = ContentValues().apply {
       put("id",row.id); put("title",row.title); put("urgency",row.urgency); put("due_at",row.dueAt)
+      if (db.version >= 2) put("note_color", row.noteColor)
       put("is_completed",if(row.isCompleted) 1 else 0); put("completed_at",row.completedAt)
       put("order_key",row.orderKey); put("created_at",row.createdAt); put("updated_at",row.updatedAt)
     }
@@ -77,7 +78,8 @@ class AndroidTodoUndoStore(private val pendingWidgetActions: () -> Boolean, priv
     fun nullableLong(name: String) = index(name).let { if(isNull(it)) null else getLong(it) }
     return UndoTodoRow(getString(index("id")),getString(index("title")),getString(index("urgency")),
       nullableLong("due_at"),getInt(index("is_completed")) != 0,nullableLong("completed_at"),
-      getDouble(index("order_key")),getLong(index("created_at")),getLong(index("updated_at")))
+      getDouble(index("order_key")),getLong(index("created_at")),getLong(index("updated_at")),
+      getColumnIndex("note_color").takeIf { it >= 0 }?.let { getString(it) })
   }
 
 }

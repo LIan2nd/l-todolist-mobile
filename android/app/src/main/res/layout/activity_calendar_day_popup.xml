@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/calendar_popup_backdrop"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="#66161513"
+  android:clickable="true"
+  android:focusable="true">
+
+  <ScrollView
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:overScrollMode="never"
+    android:scrollbars="none">
+
+    <FrameLayout
+      android:id="@+id/calendar_popup_viewport"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingHorizontal="18dp"
+      android:paddingVertical="18dp">
+
+      <LinearLayout
+        android:id="@+id/calendar_popup_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <!-- Floating Date Pill -->
+        <TextView
+          android:id="@+id/calendar_popup_date_pill"
+          style="@style/WidgetMetaText"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFamily="@font/dm_sans_medium"
+          android:maxLines="1"
+          android:paddingHorizontal="18dp"
+          android:paddingVertical="8dp"
+          android:text="Thursday, December 24"
+          android:textSize="14sp" />
+
+        <!-- Stage Card -->
+        <LinearLayout
+          android:id="@+id/calendar_popup_stage_card"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="11dp"
+          android:orientation="horizontal"
+          android:padding="18dp">
+
+          <TextView
+            android:id="@+id/calendar_popup_day_number"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="14dp"
+            android:fontFamily="@font/lora_medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.03"
+            android:minWidth="52dp"
+            android:text="24"
+            android:textSize="44sp" />
+
+          <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- Day View Content -->
+            <LinearLayout
+              android:id="@+id/calendar_popup_day_view"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical">
+
+              <!-- Empty future/today dropzone -->
+              <LinearLayout
+                android:id="@+id/calendar_popup_dropzone"
+                android:layout_width="match_parent"
+                android:layout_height="146dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:visibility="gone">
+
+                <ImageView
+                  android:id="@+id/calendar_popup_dropzone_pin"
+                  android:layout_width="24dp"
+                  android:layout_height="24dp"
+                  android:contentDescription="@null"
+                  android:rotation="35"
+                  android:src="@drawable/ic_widget_pin" />
+
+                <TextView
+                  android:id="@+id/calendar_popup_dropzone_text"
+                  style="@style/WidgetMetaText"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="10dp"
+                  android:fontFamily="@font/dm_sans_medium"
+                  android:text="@string/calendar_popup_pin_task"
+                  android:textSize="15.5sp" />
+              </LinearLayout>
+
+              <!-- Empty past day notice -->
+              <LinearLayout
+                android:id="@+id/calendar_popup_past_box"
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:visibility="gone">
+
+                <TextView
+                  android:id="@+id/calendar_popup_past_text"
+                  style="@style/WidgetMetaText"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:fontFamily="@font/dm_sans_medium"
+                  android:text="@string/calendar_popup_past_day"
+                  android:textSize="13.5sp" />
+              </LinearLayout>
+
+              <!-- Notes list -->
+              <ScrollView
+                android:id="@+id/calendar_popup_notes_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:overScrollMode="never"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                  android:id="@+id/calendar_popup_notes_container"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:paddingTop="5dp"
+                  android:paddingBottom="2dp" />
+              </ScrollView>
+            </LinearLayout>
+
+            <!-- Editor View Content -->
+            <LinearLayout
+              android:id="@+id/calendar_popup_editor_view"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:visibility="gone">
+
+              <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingTop="8dp">
+
+                <LinearLayout
+                  android:id="@+id/calendar_popup_sticky_editor"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:minHeight="148dp"
+                  android:orientation="vertical"
+                  android:paddingHorizontal="16dp"
+                  android:paddingTop="18dp"
+                  android:paddingBottom="14dp"
+                  android:rotation="-1.2">
+
+                  <EditText
+                    android:id="@+id/calendar_popup_editor_input"
+                    style="@style/WidgetTaskText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@null"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:gravity="top|start"
+                    android:hint="@string/calendar_popup_write_task"
+                    android:imeOptions="actionDone|flagNoExtractUi"
+                    android:importantForAutofill="no"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:minHeight="110dp"
+                    android:textColor="#392620"
+                    android:textColorHint="#76574E"
+                    android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- Red Pushpin Head centered on top of sticky note -->
+                <View
+                  android:id="@+id/calendar_popup_editor_pin"
+                  android:layout_width="16dp"
+                  android:layout_height="16dp"
+                  android:layout_gravity="top|center_horizontal"
+                  android:rotation="-1.2" />
+              </FrameLayout>
+
+              <!-- Meta chips: Time + Urgency -->
+              <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                  android:id="@+id/calendar_popup_time_chip"
+                  android:layout_width="wrap_content"
+                  android:layout_height="32dp"
+                  android:clickable="true"
+                  android:focusable="true"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="10dp">
+
+                  <ImageView
+                    android:id="@+id/calendar_popup_time_icon"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_widget_clock" />
+
+                  <TextView
+                    android:id="@+id/calendar_popup_time_label"
+                    style="@style/WidgetMetaText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="23:59"
+                    android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                  android:id="@+id/calendar_popup_urgency_chip"
+                  android:layout_width="wrap_content"
+                  android:layout_height="32dp"
+                  android:layout_marginStart="8dp"
+                  android:clickable="true"
+                  android:focusable="true"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="10dp">
+
+                  <View
+                    android:id="@+id/calendar_popup_urgency_dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp" />
+
+                  <TextView
+                    android:id="@+id/calendar_popup_urgency_label"
+                    style="@style/WidgetMetaText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/widget_urgency_normal"
+                    android:textSize="13sp" />
+                </LinearLayout>
+              </LinearLayout>
+
+              <TextView
+                android:id="@+id/calendar_popup_time_error"
+                style="@style/WidgetMetaText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/widget_past_deadline_error"
+                android:textSize="12sp"
+                android:visibility="gone" />
+            </LinearLayout>
+          </LinearLayout>
+        </LinearLayout>
+
+        <!-- Floating Bottom Pill Bar: Day View -->
+        <LinearLayout
+          android:id="@+id/calendar_popup_day_bar"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="11dp"
+          android:gravity="center_vertical"
+          android:orientation="horizontal"
+          android:paddingHorizontal="12dp"
+          android:paddingVertical="7dp">
+
+          <TextView
+            android:id="@+id/calendar_popup_close_btn"
+            style="@style/WidgetMetaText"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:paddingHorizontal="16dp"
+            android:text="@string/calendar_popup_close"
+            android:textSize="14sp" />
+
+          <LinearLayout
+            android:id="@+id/calendar_popup_pin_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="18dp">
+
+            <ImageView
+              android:id="@+id/calendar_popup_pin_btn_icon"
+              android:layout_width="14dp"
+              android:layout_height="14dp"
+              android:contentDescription="@null"
+              android:src="@drawable/ic_widget_pin" />
+
+            <TextView
+              android:id="@+id/calendar_popup_pin_btn_text"
+              style="@style/WidgetMetaText"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginStart="6dp"
+              android:fontFamily="@font/dm_sans_medium"
+              android:text="@string/calendar_popup_pin_task"
+              android:textSize="14sp" />
+          </LinearLayout>
+        </LinearLayout>
+
+        <!-- Floating Bottom Pill Bar: Editor View -->
+        <LinearLayout
+          android:id="@+id/calendar_popup_editor_bar"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="11dp"
+          android:gravity="center_vertical"
+          android:orientation="horizontal"
+          android:paddingHorizontal="12dp"
+          android:paddingVertical="7dp"
+          android:visibility="gone">
+
+          <LinearLayout
+            android:id="@+id/calendar_popup_swatch_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+
+          <View
+            android:id="@+id/calendar_popup_bar_divider"
+            android:layout_width="1dp"
+            android:layout_height="20dp"
+            android:layout_marginHorizontal="8dp" />
+
+          <ImageView
+            android:id="@+id/calendar_popup_delete_btn"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:clickable="true"
+            android:contentDescription="@string/calendar_popup_delete_task"
+            android:focusable="true"
+            android:padding="8dp"
+            android:src="@drawable/ic_widget_trash"
+            android:visibility="gone" />
+
+          <ImageView
+            android:id="@+id/calendar_popup_cancel_btn"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:clickable="true"
+            android:contentDescription="@string/calendar_popup_cancel"
+            android:focusable="true"
+            android:padding="9dp"
+            android:src="@drawable/ic_widget_close" />
+
+          <LinearLayout
+            android:id="@+id/calendar_popup_save_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
+
+            <ImageView
+              android:id="@+id/calendar_popup_save_icon"
+              android:layout_width="15dp"
+              android:layout_height="15dp"
+              android:contentDescription="@null"
+              android:src="@drawable/ic_widget_check" />
+
+            <TextView
+              android:id="@+id/calendar_popup_save_text"
+              style="@style/WidgetMetaText"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginStart="5dp"
+              android:fontFamily="@font/dm_sans_medium"
+              android:text="@string/widget_save_action"
+              android:textSize="14sp" />
+          </LinearLayout>
+        </LinearLayout>
+      </LinearLayout>
+    </FrameLayout>
+  </ScrollView>
+</FrameLayout>

@@ -34,6 +34,7 @@ function applyPendingAction(repository: TodoRepository, action: PendingWidgetAct
       urgency: action.urgency,
       dueAt: action.dueAt,
       updatedAt: action.updatedAt,
+      ...(action.noteColor ? { noteColor: action.noteColor } : {}),
     });
     return;
   }
@@ -50,6 +51,7 @@ function applyPendingAction(repository: TodoRepository, action: PendingWidgetAct
       urgency: action.urgency,
       dueAt: action.dueAt,
       createdAt: action.createdAt,
+      ...(action.noteColor ? { noteColor: action.noteColor } : {}),
     });
   }
 }

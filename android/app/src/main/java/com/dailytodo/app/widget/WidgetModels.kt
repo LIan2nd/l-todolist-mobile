@@ -50,6 +50,7 @@ data class WidgetTodoItem(
   val urgency: WidgetUrgency,
   val dueAt: Long?,
   val orderKey: Double,
+  val noteColor: String? = null,
 )
 
 data class WidgetSnapshot(
@@ -81,6 +82,7 @@ sealed interface PendingWidgetAction {
     val urgency: WidgetUrgency = WidgetUrgency.NORMAL,
     val dueAt: Long? = null,
     val createdAt: Long,
+    val noteColor: String? = null,
   ) : PendingWidgetAction {
     override val type: String = "create"
   }
@@ -92,6 +94,7 @@ sealed interface PendingWidgetAction {
     val urgency: WidgetUrgency = WidgetUrgency.NORMAL,
     val dueAt: Long? = null,
     val updatedAt: Long,
+    val noteColor: String? = null,
   ) : PendingWidgetAction {
     override val type: String = "update"
   }
@@ -122,7 +125,8 @@ object WidgetJsonCodec {
           val urgency = WidgetUrgency.fromWire(obj.optString("urgency", "normal"))
           val dueAt = if (obj.isNull("dueAt")) null else obj.optLong("dueAt")
           val orderKey = obj.optDouble("orderKey", index * 1024.0)
-          add(WidgetTodoItem(id = id, title = title, urgency = urgency, dueAt = dueAt, orderKey = orderKey))
+          add(WidgetTodoItem(id = id, title = title, urgency = urgency, dueAt = dueAt, orderKey = orderKey,
+            noteColor = obj.optString("noteColor").takeIf { it.isNotEmpty() }))
         }
       }
       val totalActiveCount = root.optInt("totalActiveCount", items.size).coerceAtLeast(items.size)
@@ -153,6 +157,7 @@ object WidgetJsonCodec {
       } else {
         obj.put("dueAt", JSONObject.NULL)
       }
+      obj.put("noteColor", todo.noteColor)
       obj.put("orderKey", todo.orderKey)
       items.put(obj)
     }
@@ -194,6 +199,7 @@ object WidgetJsonCodec {
               if (title.isEmpty() || createdAt <= 0L) continue
               val urgency = WidgetUrgency.fromWire(obj.optString("urgency", "normal"))
               val dueAt = if (obj.isNull("dueAt")) null else (obj.opt("dueAt") as? Number)?.toLong()
+              val noteColor = if (obj.isNull("noteColor")) null else obj.optString("noteColor").takeIf { it.isNotEmpty() }
               add(
                 PendingWidgetAction.Create(
                   actionId = actionId,
@@ -202,6 +208,7 @@ object WidgetJsonCodec {
                   urgency = urgency,
                   dueAt = dueAt,
                   createdAt = createdAt,
+                  noteColor = noteColor,
                 )
               )
             }
@@ -211,6 +218,7 @@ object WidgetJsonCodec {
               if (title.isEmpty() || updatedAt <= 0L) continue
               val urgency = WidgetUrgency.fromWire(obj.optString("urgency", "normal"))
               val dueAt = if (obj.isNull("dueAt")) null else (obj.opt("dueAt") as? Number)?.toLong()
+              val noteColor = if (obj.isNull("noteColor")) null else obj.optString("noteColor").takeIf { it.isNotEmpty() }
               add(
                 PendingWidgetAction.Update(
                   actionId = actionId,
@@ -219,6 +227,7 @@ object WidgetJsonCodec {
                   urgency = urgency,
                   dueAt = dueAt,
                   updatedAt = updatedAt,
+                  noteColor = noteColor,
                 )
               )
             }
@@ -258,6 +267,11 @@ object WidgetJsonCodec {
           } else {
             obj.put("dueAt", JSONObject.NULL)
           }
+          if (action.noteColor != null) {
+            obj.put("noteColor", action.noteColor)
+          } else {
+            obj.put("noteColor", JSONObject.NULL)
+          }
           obj.put("createdAt", action.createdAt)
         }
         is PendingWidgetAction.Update -> {
@@ -267,6 +281,11 @@ object WidgetJsonCodec {
             obj.put("dueAt", action.dueAt)
           } else {
             obj.put("dueAt", JSONObject.NULL)
+          }
+          if (action.noteColor != null) {
+            obj.put("noteColor", action.noteColor)
+          } else {
+            obj.put("noteColor", JSONObject.NULL)
           }
           obj.put("updatedAt", action.updatedAt)
         }

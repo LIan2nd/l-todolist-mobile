@@ -10,7 +10,7 @@ import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fontFamily, radii, spacing, type ThemeColors } from '../theme/tokens.ts';
-import { applyTimeToDate, createEndOfDayDeadline } from '../utils/todoForm.ts';
+import { applyTimeToDate, createDefaultCustomDeadline, createEndOfDayDeadline, isPastDeadline } from '../utils/todoForm.ts';
 
 interface DeadlineSheetProps {
   colors: ThemeColors;
@@ -27,9 +27,11 @@ export const DeadlineSheet = forwardRef<BottomSheetModal, DeadlineSheetProps>(fu
   const modalRef = useRef<BottomSheetModal>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
-  const [draftDate, setDraftDate] = useState(value ?? Date.now());
+  const [draftDate, setDraftDate] = useState(() => value ?? createDefaultCustomDeadline());
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const todayAvailable = !isPastDeadline(createEndOfDayDeadline(0));
 
   useImperativeHandle(forwardedRef, () => modalRef.current as BottomSheetModal, []);
 
@@ -56,12 +58,20 @@ export const DeadlineSheet = forwardRef<BottomSheetModal, DeadlineSheetProps>(fu
   );
 
   const selectPreset = useCallback((daysFromToday: number) => {
-    onChange(createEndOfDayDeadline(daysFromToday));
+    const nextDueAt = createEndOfDayDeadline(daysFromToday);
+    if (isPastDeadline(nextDueAt)) {
+      setErrorMessage('Choose a time still ahead.');
+      return;
+    }
+    setErrorMessage(null);
+    onChange(nextDueAt);
     modalRef.current?.dismiss();
   }, [onChange]);
 
   const startPicker = useCallback(() => {
-    setDraftDate(value ?? Date.now());
+    const base = value !== null && !isPastDeadline(value) ? value : createDefaultCustomDeadline();
+    setDraftDate(base);
+    setErrorMessage(null);
     setPickerMode('date');
   }, [value]);
 
@@ -70,18 +80,29 @@ export const DeadlineSheet = forwardRef<BottomSheetModal, DeadlineSheetProps>(fu
       setPickerMode(null);
       return;
     }
-    setDraftDate(date.getTime());
+    let nextDraft = applyTimeToDate(date.getTime(), draftDate);
+    if (isPastDeadline(nextDraft)) {
+      nextDraft = createDefaultCustomDeadline();
+    }
+    setDraftDate(nextDraft);
     setPickerMode('time');
-  }, []);
+  }, [draftDate]);
 
   const handleTimeChange = useCallback((event: DateTimePickerEvent, time?: Date) => {
     setPickerMode(null);
     if (event.type === 'dismissed' || time === undefined) return;
-    onChange(applyTimeToDate(draftDate, time.getTime()));
+    const nextDueAt = applyTimeToDate(draftDate, time.getTime());
+    if (isPastDeadline(nextDueAt)) {
+      setErrorMessage('Choose a time still ahead.');
+      return;
+    }
+    setErrorMessage(null);
+    onChange(nextDueAt);
     modalRef.current?.dismiss();
   }, [draftDate, onChange]);
 
   const clearDeadline = useCallback(() => {
+    setErrorMessage(null);
     onChange(null);
     modalRef.current?.dismiss();
   }, [onChange]);
@@ -97,13 +118,20 @@ export const DeadlineSheet = forwardRef<BottomSheetModal, DeadlineSheetProps>(fu
       backdropComponent={renderBackdrop}
       backgroundStyle={styles.background}
       handleIndicatorStyle={styles.handle}
-      onChange={(index) => setIsOpen(index >= 0)}
-      onDismiss={() => setPickerMode(null)}
+      onChange={(index) => {
+        setIsOpen(index >= 0);
+        if (index >= 0) setErrorMessage(null);
+      }}
+      onDismiss={() => {
+        setPickerMode(null);
+        setErrorMessage(null);
+      }}
     >
       <BottomSheetView style={[styles.content, { paddingBottom: spacing.xl + insets.bottom }]}>
         <Text style={styles.title}>Deadline</Text>
+        {errorMessage !== null ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
         <View style={styles.options}>
-          <SheetOption label="Today" onPress={() => selectPreset(0)} colors={colors} />
+          {todayAvailable ? <SheetOption label="Today" onPress={() => selectPreset(0)} colors={colors} /> : null}
           <SheetOption label="Tomorrow" onPress={() => selectPreset(1)} colors={colors} />
           <SheetOption label="Pick Date & Time" onPress={startPicker} colors={colors} />
           {value !== null ? (
@@ -169,6 +197,13 @@ function createStyles(colors: ThemeColors) {
       marginBottom: spacing.lg,
     },
     options: { gap: spacing.sm },
+    errorText: {
+      color: colors.urgencyUrgent,
+      fontFamily: fontFamily.sansMedium,
+      fontSize: 13,
+      lineHeight: 18,
+      marginBottom: spacing.sm,
+    },
     clearButton: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
     clearLabel: { color: colors.urgencyUrgent, fontFamily: fontFamily.sansMedium, fontSize: 14 },
   });

@@ -8,7 +8,7 @@ export interface DatabaseConnection {
   withTransactionSync(task: () => void): void;
 }
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const CREATE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS todos (
@@ -38,7 +38,8 @@ export function migrateDatabase(database: DatabaseConnection): void {
   if (version >= SCHEMA_VERSION) return;
 
   database.withTransactionSync(() => {
-    database.execSync(CREATE_SCHEMA);
+    if (version === 0) database.execSync(CREATE_SCHEMA);
+    database.execSync('ALTER TABLE todos ADD COLUMN note_color TEXT DEFAULT NULL');
     database.execSync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

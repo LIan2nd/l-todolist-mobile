@@ -21,6 +21,8 @@ object DailyTodoWidgetUpdater {
     val component = ComponentName(appContext, DailyTodoWidgetProvider::class.java)
     val appWidgetIds = manager.getAppWidgetIds(component)
     updateWidgets(appContext, appWidgetIds)
+    runCatching { TearOffCalendarWidgetProvider.refresh(appContext) }
+      .onFailure { android.util.Log.e("TearOffCalendar", "Calendar update failed", it) }
     runCatching { com.dailytodo.app.reminder.DeadlineReminderScheduler.syncAll(appContext) }
   }
 }

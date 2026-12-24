@@ -1,0 +1,60 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/calendar_root"
+  android:layout_width="match_parent" android:layout_height="match_parent"
+  android:background="@drawable/widget_bg_peach_light" android:paddingBottom="6dp"
+  android:layoutDirection="ltr" android:orientation="vertical">
+  <include layout="@layout/calendar_header"/>
+  <LinearLayout style="@style/CalendarPreviewWeek">
+    <TextView style="@style/CalendarPreviewDay" android:text="29" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="30" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="01"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="02"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="03"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="04"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="05"/>
+  </LinearLayout>
+  <LinearLayout style="@style/CalendarPreviewWeek">
+    <TextView style="@style/CalendarPreviewDay" android:text="06"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="07"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="08" android:background="@drawable/calendar_preview_pin"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="09"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="10"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="11"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="12"/>
+  </LinearLayout>
+  <LinearLayout style="@style/CalendarPreviewWeek">
+    <TextView style="@style/CalendarPreviewDay" android:text="13"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="14"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="15"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="16"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="17" android:background="@drawable/calendar_preview_pin"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="18"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="19"/>
+  </LinearLayout>
+  <LinearLayout style="@style/CalendarPreviewWeek">
+    <TextView style="@style/CalendarPreviewDay" android:text="20"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="21"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="22"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="23" android:textColor="#FFFFFF" android:background="@drawable/calendar_today"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="24"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="25" android:background="@drawable/calendar_preview_pin"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="26"/>
+  </LinearLayout>
+  <LinearLayout style="@style/CalendarPreviewWeek">
+    <TextView style="@style/CalendarPreviewDay" android:text="27"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="28"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="29"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="30"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="31"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="01" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="02" android:textColor="#ADA59C"/>
+  </LinearLayout>
+  <LinearLayout style="@style/CalendarPreviewWeek">
+    <TextView style="@style/CalendarPreviewDay" android:text="03" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="04" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="05" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="06" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="07" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="08" android:textColor="#ADA59C"/>
+    <TextView style="@style/CalendarPreviewDay" android:text="09" android:textColor="#ADA59C"/>
+  </LinearLayout>
+</LinearLayout>

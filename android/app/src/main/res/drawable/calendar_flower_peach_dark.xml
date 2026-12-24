@@ -1,0 +1,137 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt"
+  android:width="36dp" android:height="36dp"
+  android:viewportWidth="68" android:viewportHeight="68">
+  <!-- Ambient warm ember glow halo -->
+  <path android:pathData="M9,25 a25,25 0,1 0,50 0 a25,25 0,1 0,-50 0">
+    <aapt:attr name="android:fillColor">
+      <gradient
+        android:type="radial"
+        android:centerX="34"
+        android:centerY="25"
+        android:gradientRadius="25">
+        <item android:offset="0" android:color="#85FFAE8F" />
+        <item android:offset="0.55" android:color="#38F08A68" />
+        <item android:offset="1" android:color="#00F08A68" />
+      </gradient>
+    </aapt:attr>
+  </path>
+  <path
+    android:strokeColor="#C98270"
+    android:strokeWidth="2.2"
+    android:strokeLineCap="round"
+    android:pathData="M31,62 Q38,49 34,27" />
+  <path android:fillColor="#6E8F7B"
+    android:pathData="M33,52 Q16,53 14,39 Q28,38 33,52 Z" />
+  <path android:fillColor="#7EA08B"
+    android:pathData="M35,46 Q46,33 57,39 Q52,50 35,46 Z" />
+  <!-- Outer petal ring -->
+  <group android:rotation="30" android:pivotX="34" android:pivotY="25">
+    <path android:fillColor="#F4A992" android:fillAlpha="0.78"
+      android:pathData="M28.8,14.5 a5.2,10.2 0,1 0,10.4 0 a5.2,10.2 0,1 0,-10.4 0" />
+  </group>
+  <group android:rotation="90" android:pivotX="34" android:pivotY="25">
+    <path android:fillColor="#F4A992" android:fillAlpha="0.78"
+      android:pathData="M28.8,14.5 a5.2,10.2 0,1 0,10.4 0 a5.2,10.2 0,1 0,-10.4 0" />
+  </group>
+  <group android:rotation="150" android:pivotX="34" android:pivotY="25">
+    <path android:fillColor="#F4A992" android:fillAlpha="0.78"
+      android:pathData="M28.8,14.5 a5.2,10.2 0,1 0,10.4 0 a5.2,10.2 0,1 0,-10.4 0" />
+  </group>
+  <group android:rotation="210" android:pivotX="34" android:pivotY="25">
+    <path android:fillColor="#F4A992" android:fillAlpha="0.78"
+      android:pathData="M28.8,14.5 a5.2,10.2 0,1 0,10.4 0 a5.2,10.2 0,1 0,-10.4 0" />
+  </group>
+  <group android:rotation="270" android:pivotX="34" android:pivotY="25">
+    <path android:fillColor="#F4A992" android:fillAlpha="0.78"
+      android:pathData="M28.8,14.5 a5.2,10.2 0,1 0,10.4 0 a5.2,10.2 0,1 0,-10.4 0" />
+  </group>
+  <group android:rotation="330" android:pivotX="34" android:pivotY="25">
+    <path android:fillColor="#F4A992" android:fillAlpha="0.78"
+      android:pathData="M28.8,14.5 a5.2,10.2 0,1 0,10.4 0 a5.2,10.2 0,1 0,-10.4 0" />
+  </group>
+  <!-- Inner glowing petal ring -->
+  <group android:rotation="0" android:pivotX="34" android:pivotY="25">
+    <path android:pathData="M29.4,15.5 a4.6,9.2 0,1 0,9.2 0 a4.6,9.2 0,1 0,-9.2 0">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="34" android:centerY="22" android:gradientRadius="16">
+          <item android:offset="0" android:color="#FAFFF3E6" />
+          <item android:offset="0.6" android:color="#EBF8C2AE" />
+          <item android:offset="1" android:color="#E0F4A992" />
+        </gradient>
+      </aapt:attr>
+    </path>
+  </group>
+  <group android:rotation="60" android:pivotX="34" android:pivotY="25">
+    <path android:pathData="M29.4,15.5 a4.6,9.2 0,1 0,9.2 0 a4.6,9.2 0,1 0,-9.2 0">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="34" android:centerY="22" android:gradientRadius="16">
+          <item android:offset="0" android:color="#FAFFF3E6" />
+          <item android:offset="0.6" android:color="#EBF8C2AE" />
+          <item android:offset="1" android:color="#E0F4A992" />
+        </gradient>
+      </aapt:attr>
+    </path>
+  </group>
+  <group android:rotation="120" android:pivotX="34" android:pivotY="25">
+    <path android:pathData="M29.4,15.5 a4.6,9.2 0,1 0,9.2 0 a4.6,9.2 0,1 0,-9.2 0">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="34" android:centerY="22" android:gradientRadius="16">
+          <item android:offset="0" android:color="#FAFFF3E6" />
+          <item android:offset="0.6" android:color="#EBF8C2AE" />
+          <item android:offset="1" android:color="#E0F4A992" />
+        </gradient>
+      </aapt:attr>
+    </path>
+  </group>
+  <group android:rotation="180" android:pivotX="34" android:pivotY="25">
+    <path android:pathData="M29.4,15.5 a4.6,9.2 0,1 0,9.2 0 a4.6,9.2 0,1 0,-9.2 0">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="34" android:centerY="22" android:gradientRadius="16">
+          <item android:offset="0" android:color="#FAFFF3E6" />
+          <item android:offset="0.6" android:color="#EBF8C2AE" />
+          <item android:offset="1" android:color="#E0F4A992" />
+        </gradient>
+      </aapt:attr>
+    </path>
+  </group>
+  <group android:rotation="240" android:pivotX="34" android:pivotY="25">
+    <path android:pathData="M29.4,15.5 a4.6,9.2 0,1 0,9.2 0 a4.6,9.2 0,1 0,-9.2 0">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="34" android:centerY="22" android:gradientRadius="16">
+          <item android:offset="0" android:color="#FAFFF3E6" />
+          <item android:offset="0.6" android:color="#EBF8C2AE" />
+          <item android:offset="1" android:color="#E0F4A992" />
+        </gradient>
+      </aapt:attr>
+    </path>
+  </group>
+  <group android:rotation="300" android:pivotX="34" android:pivotY="25">
+    <path android:pathData="M29.4,15.5 a4.6,9.2 0,1 0,9.2 0 a4.6,9.2 0,1 0,-9.2 0">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="radial" android:centerX="34" android:centerY="22" android:gradientRadius="16">
+          <item android:offset="0" android:color="#FAFFF3E6" />
+          <item android:offset="0.6" android:color="#EBF8C2AE" />
+          <item android:offset="1" android:color="#E0F4A992" />
+        </gradient>
+      </aapt:attr>
+    </path>
+  </group>
+  <!-- Luminous core -->
+  <path android:pathData="M28.4,25 a5.6,5.6 0,1 0,11.2 0 a5.6,5.6 0,1 0,-11.2 0">
+    <aapt:attr name="android:fillColor">
+      <gradient android:type="radial" android:centerX="34" android:centerY="25" android:gradientRadius="6">
+        <item android:offset="0" android:color="#FFFFFDF2" />
+        <item android:offset="0.65" android:color="#FFFFE5A3" />
+        <item android:offset="1" android:color="#FFF5B46B" />
+      </gradient>
+    </aapt:attr>
+  </path>
+  <!-- Sparkles -->
+  <path android:fillColor="#FFE5A3" android:fillAlpha="0.92"
+    android:pathData="M13.4,14 a1.6,1.6 0,1 0,3.2 0 a1.6,1.6 0,1 0,-3.2 0" />
+  <path android:fillColor="#FFF3E6" android:fillAlpha="0.86"
+    android:pathData="M51.6,12 a1.4,1.4 0,1 0,2.8 0 a1.4,1.4 0,1 0,-2.8 0" />
+  <path android:fillColor="#FFAE8F" android:fillAlpha="0.82"
+    android:pathData="M53.85,28 a1.15,1.15 0,1 0,2.3 0 a1.15,1.15 0,1 0,-2.3 0" />
+</vector>

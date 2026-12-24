@@ -25,7 +25,6 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 
 import { fontFamily, radii, spacing, type ThemeColors } from '../theme/tokens.ts';
 import type {
@@ -123,7 +122,6 @@ export const ReminderSheet = forwardRef<ReminderSheetHandle, ReminderSheetProps>
 
   const persist = useCallback((next: ReminderSettings) => {
     setSettings(next);
-    void Haptics.selectionAsync();
     void nativeReminderBridge.saveSettings(next).then((saved) => setSettings(saved));
   }, []);
 
@@ -162,7 +160,6 @@ export const ReminderSheet = forwardRef<ReminderSheetHandle, ReminderSheetProps>
   }, [refreshState]);
 
   const handleTestUrgentPopup = useCallback(() => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     void nativeReminderBridge.triggerTestUrgentAlert();
   }, []);
 

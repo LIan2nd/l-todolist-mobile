@@ -1,4 +1,4 @@
-import type { ThemePreference, TodoItem, UrgencyLevel } from '../types/todo.ts';
+import type { NoteColor, ThemePreference, TodoItem, UrgencyLevel } from '../types/todo.ts';
 import type { PendingWidgetAction, WidgetSnapshot, WidgetTodoItem } from '../types/widget.ts';
 import { countCompletedToday } from '../utils/groupCompletedByDate.ts';
 
@@ -12,6 +12,10 @@ function isUrgencyLevel(value: unknown): value is UrgencyLevel {
   return value === 'normal' || value === 'high' || value === 'urgent';
 }
 
+function isNoteColor(value: unknown): value is NoteColor {
+  return value === 'yellow' || value === 'mint' || value === 'blue' || value === 'pink';
+}
+
 function toWidgetTodoItem(todo: TodoItem): WidgetTodoItem {
   return {
     id: todo.id,
@@ -19,6 +23,7 @@ function toWidgetTodoItem(todo: TodoItem): WidgetTodoItem {
     urgency: todo.urgency,
     dueAt: todo.dueAt,
     orderKey: todo.orderKey,
+    ...(todo.noteColor ? { noteColor: todo.noteColor } : {}),
   };
 }
 
@@ -87,8 +92,18 @@ export function parsePendingWidgetActions(rawJson: string): PendingWidgetAction[
         ? record.createdAt
         : null;
       if (todoId.length === 0 || title.length === 0 || createdAt === null) continue;
+      const noteColor = isNoteColor(record.noteColor) ? record.noteColor : undefined;
       seenIds.add(actionId);
-      actions.push({ actionId, type: 'create', todoId, title, urgency, dueAt, createdAt });
+      actions.push({
+        actionId,
+        type: 'create',
+        todoId,
+        title,
+        urgency,
+        dueAt,
+        createdAt,
+        ...(noteColor ? { noteColor } : {}),
+      });
       continue;
     }
 
@@ -101,8 +116,18 @@ export function parsePendingWidgetActions(rawJson: string): PendingWidgetAction[
         ? record.updatedAt
         : null;
       if (todoId.length === 0 || title.length === 0 || updatedAt === null) continue;
+      const noteColor = isNoteColor(record.noteColor) ? record.noteColor : undefined;
       seenIds.add(actionId);
-      actions.push({ actionId, type: 'update', todoId, title, urgency, dueAt, updatedAt });
+      actions.push({
+        actionId,
+        type: 'update',
+        todoId,
+        title,
+        urgency,
+        dueAt,
+        updatedAt,
+        ...(noteColor ? { noteColor } : {}),
+      });
       continue;
     }
 

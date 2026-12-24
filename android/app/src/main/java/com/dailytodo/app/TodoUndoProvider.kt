@@ -29,7 +29,7 @@ class TodoUndoProvider : ContentProvider() {
 
   override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
     check(Binder.getCallingUid() == Process.myUid()) { "Internal caller required." }
-    require(method in setOf("prepare_reversible_task","execute_reversible_task","undo_reversible_task"))
+    require(method in setOf("apply_widget_action","prepare_reversible_task","execute_reversible_task","undo_reversible_task"))
     val body = JSONObject(extras?.getString("payload_json") ?: "{}")
     val result = operate(checkNotNull(context),method,body,System.currentTimeMillis())
     return Bundle().apply { putString("result_json",result.toString()) }
@@ -44,7 +44,7 @@ class TodoUndoProvider : ContentProvider() {
       }
       SQLiteDatabase.openDatabase(file.path,null,
         SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,noRecovery).use { db ->
-        db.rawQuery("PRAGMA user_version",null).use { check(it.moveToFirst() && it.getInt(0) == 1) }
+        db.rawQuery("PRAGMA user_version",null).use { check(it.moveToFirst() && it.getInt(0) in 1..2) }
         db.rawQuery("PRAGMA journal_mode",null).use {
           check(it.moveToFirst() && it.getString(0).equals("wal",ignoreCase=true))
         }
@@ -53,7 +53,7 @@ class TodoUndoProvider : ContentProvider() {
         SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING,
         noRecovery).use { db ->
         // Never initialize or upgrade somebody else's database on a bridge request.
-        db.rawQuery("PRAGMA user_version",null).use { check(it.moveToFirst() && it.getInt(0) == 1) }
+        db.rawQuery("PRAGMA user_version",null).use { check(it.moveToFirst() && it.getInt(0) in 1..2) }
         db.rawQuery("PRAGMA journal_mode",null).use {
           check(it.moveToFirst() && it.getString(0).equals("wal",ignoreCase=true))
         }
@@ -64,6 +64,11 @@ class TodoUndoProvider : ContentProvider() {
         },db)
         val engine = ReversibleTodoEngine(store)
         when(method) {
+          "apply_widget_action" -> {
+            val action = WidgetJsonCodec.parsePendingActions(body.getString("actions")).single()
+            store.applyWidgetAction(action)
+            JSONObject().put("status", "ok")
+          }
           "prepare_reversible_task" -> {
             val args = body.getJSONObject("arguments")
             val token = when(body.getString("method")) {
@@ -87,7 +92,7 @@ class TodoUndoProvider : ContentProvider() {
           }
         }
       }
-      if(method != "prepare_reversible_task") {
+      if(method == "execute_reversible_task" || method == "undo_reversible_task") {
         runCatching {
           com.dailytodo.app.widget.SqliteBootstrapReader.readSnapshot(ctx)?.let {
             response.put("snapshot",JSONObject(WidgetJsonCodec.serializeSnapshot(it)))

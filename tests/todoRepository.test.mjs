@@ -19,10 +19,32 @@ function createRepository() {
   return { database, repository };
 }
 
+test('migration preserves v1 tasks, order, completion and prefs', () => {
+  const database = createTestDatabase();
+  database.execSync(`
+    CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT, urgency TEXT, due_at INTEGER,
+      is_completed INTEGER, completed_at INTEGER, order_key REAL, created_at INTEGER, updated_at INTEGER);
+    CREATE TABLE app_prefs (key TEXT PRIMARY KEY, value TEXT);
+    INSERT INTO app_prefs VALUES ('theme', 'mint-dark');
+    INSERT INTO todos VALUES ('one', 'Old', 'urgent', 1234, 1, 5678, -1024, 10, 20);
+    PRAGMA user_version = 1;
+  `);
+  migrateDatabase(database);
+  migrateDatabase(database);
+  const repository = new SqliteTodoRepository(database);
+  assert.equal(repository.getTheme(), 'mint-dark');
+  assert.deepEqual(repository.getCompletedTodos(), [{
+    id: 'one', title: 'Old', urgency: 'urgent', dueAt: 1234, isCompleted: true,
+    completedAt: 5678, orderKey: -1024, createdAt: 10, updatedAt: 20,
+  }]);
+  assert.equal(database.getFirstSync('SELECT note_color FROM todos').note_color, null);
+  database.close();
+});
+
 test('migration creates schema once and advances user_version', () => {
   const { database } = createRepository();
 
-  assert.equal(database.getFirstSync('PRAGMA user_version').user_version, 1);
+  assert.equal(database.getFirstSync('PRAGMA user_version').user_version, 2);
   assert.equal(database.getFirstSync("SELECT name FROM sqlite_master WHERE name = 'todos'").name, 'todos');
   database.close();
 });
@@ -43,6 +65,69 @@ test('create rejects a blank title', () => {
   const { database, repository } = createRepository();
 
   assert.throws(() => repository.create({ title: '   ' }), /title/i);
+  database.close();
+});
+
+test('repository rejects past deadlines on create, widget replay, and deadline updates', () => {
+  const { database, repository } = createRepository();
+
+  assert.throws(
+    () => repository.create({ title: 'Yesterday task', dueAt: 1_699_999_000_000 }),
+    /past/i,
+  );
+  assert.equal(
+    repository.createFromWidget({
+      id: 'past-widget-todo',
+      title: 'Past widget task',
+      dueAt: 1_750_000_000_000,
+      createdAt: 1_750_000_000_000,
+    }),
+    null,
+  );
+
+  // Valid future deadline relative to createdAt succeeds even if replayed later.
+  const validWidget = repository.createFromWidget({
+    id: 'valid-widget-todo',
+    title: 'Valid widget task',
+    dueAt: 1_750_000_060_000,
+    createdAt: 1_750_000_000_000,
+    noteColor: 'mint',
+  });
+  assert.ok(validWidget !== null);
+  assert.equal(validWidget.dueAt, 1_750_000_060_000);
+  assert.equal(validWidget.noteColor, 'mint');
+
+  const updatedColor = repository.updateFromWidget({
+    id: 'valid-widget-todo',
+    title: 'Valid widget task edited',
+    dueAt: 1_750_000_060_000,
+    updatedAt: 1_750_000_010_000,
+    noteColor: 'pink',
+  });
+  assert.equal(updatedColor?.noteColor, 'pink');
+
+  const preservedColor = repository.updateFromWidget({
+    id: 'valid-widget-todo',
+    title: 'Valid widget task kept color',
+    dueAt: 1_750_000_060_000,
+    updatedAt: 1_750_000_020_000,
+  });
+  assert.equal(preservedColor?.noteColor, 'pink');
+
+  const created = repository.create({ title: 'Upcoming', dueAt: 1_800_000_000_000 });
+  assert.throws(
+    () => repository.update(created.id, { dueAt: 1_600_000_000_000 }),
+    /past/i,
+  );
+  assert.equal(
+    repository.updateFromWidget({
+      id: created.id,
+      title: 'Past edit',
+      dueAt: 1_750_000_000_000,
+      updatedAt: 1_760_000_000_000,
+    }),
+    null,
+  );
   database.close();
 });
 

@@ -26,6 +26,7 @@ object SqliteBootstrapReader {
         dbFile.path,
         null,
         SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+        android.database.DatabaseErrorHandler { throw android.database.sqlite.SQLiteException("Widget read failed") },
       ).use { db ->
         val theme = readTheme(db)
         val activeTodos = readActiveTodos(db)
@@ -52,6 +53,7 @@ object SqliteBootstrapReader {
         dbFile.path,
         null,
         SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+        android.database.DatabaseErrorHandler { throw android.database.sqlite.SQLiteException("Widget read failed") },
       ).use { db ->
         db.rawQuery(
           "SELECT id, title, urgency, due_at, order_key FROM todos WHERE id = ? AND is_completed = 0 LIMIT 1",
@@ -101,8 +103,9 @@ object SqliteBootstrapReader {
   }
 
   private fun readActiveTodos(db: SQLiteDatabase): List<WidgetTodoItem> {
+    val color = if (db.version >= 2) "note_color" else "NULL"
     db.rawQuery(
-      "SELECT id, title, urgency, due_at, order_key FROM todos WHERE is_completed = 0 ORDER BY order_key ASC",
+      "SELECT id, title, urgency, due_at, order_key, $color FROM todos WHERE is_completed = 0 ORDER BY order_key ASC",
       null,
     ).use { cursor ->
       val items = mutableListOf<WidgetTodoItem>()
@@ -120,6 +123,7 @@ object SqliteBootstrapReader {
             urgency = urgency,
             dueAt = dueAt,
             orderKey = orderKey,
+            noteColor = cursor.getString(5),
           )
         )
       }

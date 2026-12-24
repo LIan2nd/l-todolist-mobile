@@ -11,6 +11,7 @@ interface NativeDailyTodoWidgetModule {
   setSnapshot(snapshotJson: string): Promise<void>;
   getPendingActionsJson(): Promise<string>;
   ackPendingActions(actionIds: string[]): Promise<void>;
+  consumeCalendarRequest?(): Promise<string | null>;
   consumeCaptureRequest(): Promise<boolean>;
   getReminderSettingsJson?(): Promise<string>;
   saveReminderSettingsJson?(settingsJson: string): Promise<string>;
@@ -30,6 +31,11 @@ const nativeModule: NativeDailyTodoWidgetModule | null =
     : null;
 
 const emitter = nativeModule !== null ? new NativeEventEmitter(nativeModule) : null;
+
+export async function consumeCalendarRequest() {
+  const request = await nativeModule?.consumeCalendarRequest?.();
+  return request ? JSON.parse(request) as unknown : null;
+}
 
 export const nativeWidgetBridge: WidgetNativeBridge = {
   isSupported: nativeModule !== null,

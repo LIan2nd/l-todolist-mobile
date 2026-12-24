@@ -10,14 +10,13 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 
 import type { CreateTodoInput, UrgencyLevel } from '../types/todo.ts';
 import { fontFamily, spacing, type ThemeColors } from '../theme/tokens.ts';
 import { formatTodoDate } from '../utils/dateFormat.ts';
 import { pickTimeAwarePlaceholder } from '../utils/placeholderPool.ts';
 import { runAfterKeyboardDismiss } from '../utils/keyboard.ts';
-import { canSubmitTodo, getNextUrgency } from '../utils/todoForm.ts';
+import { canSubmitTodo, getNextUrgency, isPastDeadline } from '../utils/todoForm.ts';
 import { DeadlineSheet } from './DeadlineSheet.tsx';
 
 export interface BottomBorderInputHandle {
@@ -25,6 +24,7 @@ export interface BottomBorderInputHandle {
 }
 
 interface BottomBorderInputProps {
+  active: boolean;
   colors: ThemeColors;
   onSubmit(input: CreateTodoInput): void;
 }
@@ -32,23 +32,34 @@ interface BottomBorderInputProps {
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 export const BottomBorderInput = forwardRef<BottomBorderInputHandle, BottomBorderInputProps>(
-  function BottomBorderInput({ colors, onSubmit }, forwardedRef) {
+  function BottomBorderInput({ active, colors, onSubmit }, forwardedRef) {
     const [title, setTitle] = useState('');
     const [placeholder, setPlaceholder] = useState(() => pickTimeAwarePlaceholder(new Date()));
+    const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
       const subscription = AppState.addEventListener('change', (state) => {
-        if (state === 'active') setPlaceholder((previous) => pickTimeAwarePlaceholder(new Date(), previous));
+        if (state === 'active') {
+          setNow(Date.now());
+          setPlaceholder((previous) => pickTimeAwarePlaceholder(new Date(), previous));
+        }
       });
       return () => subscription.remove();
     }, []);
     const [urgency, setUrgency] = useState<UrgencyLevel>('normal');
     const [dueAt, setDueAt] = useState<number | null>(null);
+    useEffect(() => {
+      setNow(Date.now());
+      if (dueAt === null) return undefined;
+      const timer = setInterval(() => setNow(Date.now()), 15_000);
+      return () => clearInterval(timer);
+    }, [dueAt]);
     const inputRef = useRef<TextInput>(null);
     const deadlineRef = useRef<BottomSheetModal>(null);
     const focusProgress = useSharedValue(0);
     const reduceMotion = useReducedMotion();
     const styles = useMemo(() => createStyles(colors), [colors]);
-    const canSubmit = canSubmitTodo(title);
+    const deadlinePassed = isPastDeadline(dueAt, now);
+    const canSubmit = canSubmitTodo(title, dueAt, now);
 
     useImperativeHandle(forwardedRef, () => ({
       focus: () => inputRef.current?.focus(),
@@ -57,6 +68,10 @@ export const BottomBorderInput = forwardRef<BottomBorderInputHandle, BottomBorde
     useEffect(() => {
       focusProgress.set(0);
     }, [colors, focusProgress]);
+
+    useEffect(() => {
+      if (!active) deadlineRef.current?.dismiss();
+    }, [active]);
 
     const borderStyle = useAnimatedStyle(() => ({
       borderBottomColor: interpolateColor(
@@ -74,9 +89,15 @@ export const BottomBorderInput = forwardRef<BottomBorderInputHandle, BottomBorde
     }, [focusProgress, reduceMotion]);
 
     const submit = useCallback(() => {
-      if (!canSubmitTodo(title)) return;
+      const currentNow = Date.now();
+      if (!canSubmitTodo(title, dueAt, currentNow)) {
+        setNow(currentNow);
+        if (title.trim().length > 0 && isPastDeadline(dueAt, currentNow)) {
+          runAfterKeyboardDismiss(() => deadlineRef.current?.present());
+        }
+        return;
+      }
       onSubmit({ title, urgency, dueAt });
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTitle('');
       setPlaceholder((previous) => pickTimeAwarePlaceholder(new Date(), previous));
       setUrgency('normal');
@@ -85,7 +106,6 @@ export const BottomBorderInput = forwardRef<BottomBorderInputHandle, BottomBorde
 
     const cycleUrgency = useCallback(() => {
       setUrgency((current) => getNextUrgency(current));
-      void Haptics.selectionAsync();
     }, []);
 
     return (
@@ -96,7 +116,8 @@ export const BottomBorderInput = forwardRef<BottomBorderInputHandle, BottomBorde
               ref={inputRef}
               accessibilityLabel="New task"
               testID="todo-input"
-              autoFocus
+              autoFocus={active}
+              editable={active}
               multiline
               numberOfLines={2}
               submitBehavior="submit"
@@ -146,8 +167,14 @@ export const BottomBorderInput = forwardRef<BottomBorderInputHandle, BottomBorde
             hitSlop={8}
             style={[styles.control, dueAt !== null && styles.selectedDeadline]}
           >
-            <CalendarDays color={colors.textSecondary} size={14} strokeWidth={1.75} />
-            <Text style={styles.controlLabel}>{dueAt === null ? 'Unscheduled' : formatTodoDate(dueAt)}</Text>
+            <CalendarDays color={deadlinePassed ? colors.urgencyUrgent : colors.textSecondary} size={14} strokeWidth={1.75} />
+            <Text style={[styles.controlLabel, deadlinePassed && styles.passedDeadlineLabel]}>
+              {dueAt === null
+                ? 'Unscheduled'
+                : deadlinePassed
+                  ? `${formatTodoDate(dueAt, now)} · passed`
+                  : formatTodoDate(dueAt, now)}
+            </Text>
           </Pressable>
         </Animated.View>
         <DeadlineSheet ref={deadlineRef} colors={colors} value={dueAt} onChange={setDueAt} />
@@ -219,6 +246,9 @@ function createStyles(colors: ThemeColors) {
       fontFamily: fontFamily.sansMedium,
       fontSize: 13,
       lineHeight: 18,
+    },
+    passedDeadlineLabel: {
+      color: colors.urgencyUrgent,
     },
   });
 }

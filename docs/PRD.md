@@ -15,16 +15,18 @@ Aplikasi *todo list* harian yang ekstrem sederhana, cepat, dan personal. Banyak 
 
 ### 1.2 Scope Produk (v1.0 MVP vs Non-Goals)
 
-| In-Scope (v1.0 MVP) | Out-of-Scope / Non-Goals (v1.0) |
+| In-Scope (Aktif) | Out-of-Scope / Non-Goals |
 | :--- | :--- |
 | Input cepat model *bottom-border* tanpa kotak (*auto-focus*). | Akun pengguna, login, dan *cloud sync*. |
 | Daftar tugas aktif langsung di bawah input. | Folder, proyek, *nested sub-tasks*, atau sistem tag rumit. |
-| Pengaturan urutan manual (*drag-and-drop* dengan *haptic*). | Statistik produktivitas, *streak*, atau gamifikasi. |
-| *Urgency* opsional 3 tingkat (`normal`, `high`, `urgent`). | Tampilan kalender bulanan / Kanban board. |
-| *Deadline* opsional (preset cepat + pemilih tanggal/jam). | Kolaborasi tim atau *sharing* daftar. |
-| Drawer arsip/log untuk seluruh tugas selesai. | *Recurring tasks* otomatis (kandidat v1.1). |
-| Edit tugas & *swipe-to-delete* dengan *Undo toast* singkat. | Notifikasi *push* dari server. |
-| Pengingat lokal Android untuk tugas bertenggat. | |
+| Pengaturan urutan manual (*drag-and-drop* dengan *haptic* halus). | Statistik produktivitas, *streak*, atau gamifikasi. |
+| *Urgency* opsional 3 tingkat (`normal`, `high`, `urgent`). | Kanban board atau papan proyek kolaboratif. |
+| *Deadline* opsional khusus waktu mendatang (preset + picker). | Kolaborasi tim atau *sharing* daftar. |
+| Drawer arsip **Accomplished** (kelompok tanggal, restore, swipe hapus + Undo). | *Recurring tasks* otomatis (kandidat v1.1). |
+| Edit tugas & *swipe-to-delete* dengan *Undo toast* 3 detik. | Notifikasi *push* dari server. |
+| Pengingat lokal Android (`1d`, `3h`, `1h`, `10m`, `Due`) + popup mendesak. | |
+| Kalender sobek bulanan (`TearOffCalendarMode`) & catatan tempel per hari. | |
+| Widget Home Screen Android (daftar quick-capture + kalender 4×4) & bridge Larvis. | |
 | Keluarga tema Peach/Mint; masing-masing mendukung System/Light/Dark. | |
 
 ---
@@ -46,26 +48,28 @@ Aplikasi *todo list* harian yang ekstrem sederhana, cepat, dan personal. Banyak 
   - `urgent`: Titik/aksen tipis coral merah (`#EF4444`).
 - **Interaksi:** Ketuk berulang (*cycle tap*) atau pilih 3 titik mini secara langsung tanpa membuka modal.
 
-#### F3. Optional Deadline Picker
-- **Lokasi:** Pil mini (`No deadline`) di sebelah pemilih *urgency*.
+#### F3. Optional Deadline Picker & Guardrail Masa Depan
+- **Lokasi:** Pil mini (`Unscheduled`) di sebelah pemilih *urgency*.
 - **Interaksi:** Mengetuk pil membuka *Bottom Sheet* native-style dengan opsi cepat:
-  - **Hari Ini** (default jam `23:59` atau pilihan cepat jam sore/malam).
-  - **Besok**.
-  - **Pilih Tanggal & Jam** (*native picker*).
-  - **Hapus Deadline** (mengembalikan ke `null`).
+  - **Today** (default `23:59` lokal; disembunyikan jika jam sudah melewati `23:59`).
+  - **Tomorrow** (`23:59` esok hari).
+  - **Pick Date & Time** (*native picker* yang otomatis memulai pada slot mendatang yang dibulatkan via `createDefaultCustomDeadline`, bukan waktu yang keburu lewat).
+  - **Clear** (mengembalikan ke `null`).
+- **Aturan Tenggat Masa Depan (Semua Jalur):** Pembuatan to-do baru dengan tenggat yang sudah lewat (`dueAt <= now`) dilarang di seluruh permukaan—input utama, `DeadlineSheet`, kalender sobek (`DayStickyNoteOverlay` & tanggal lampau), popup widget cepat (`WidgetQuickCaptureActivity`), penyimpanan/antrean widget (`WidgetStorage` / `todoRepository`), serta bridge Larvis (`LarvisBridgeProvider` / `ReversibleTodoEngine`). Pada tugas lama yang sudah overdue, pengeditan judul/urgency tetap diizinkan selama tenggat tidak diubah ke waktu lampau baru.
 - **Visual di List:** Ditampilkan rata kanan dengan `DM Sans Medium`, misal `Today, 18:00` atau `28 Nov`. Jika waktu sekarang melewati *deadline* (`now > dueAt`), warna label berubah menjadi coral redup.
 
 #### F4. Manual Reordering (Drag & Drop)
 - **Trigger:** Ikon grip 6-titik (`⋮⋮`) di sisi paling kiri tiap baris (selalu terlihat samar pada *opacity* `0.45` karena perangkat sentuh tidak mengenal *hover*).
-- **Interaksi:** Tekan-tahan singkat / tarik ikon grip -> memicu getaran *haptic* halus (`ImpactFeedbackStyle.Light`), baris sedikit terangkat (*scale* `1.02` + bayangan lembut), lalu geser ke posisi baru. Saat dilepas, urutan baru langsung tersimpan permanen.
+- **Interaksi:** Tekan-tahan singkat pada ikon grip -> memicu satu getaran *haptic* halus (`ImpactFeedbackStyle.Light`), baris sedikit terangkat (*scale* `1.02` + bayangan lembut), lalu geser ke posisi baru. Saat dilepas, urutan baru langsung tersimpan permanen tanpa getaran tambahan.
 
-#### F5. Penyelesaian Tugas & Completed Log
-- Ketuk *checkbox* (`20px`, area sentuh `44×44dp`) -> memicu *haptic* sukses + animasi coret/pudar selama ~200ms -> item hilang dari kanvas aktif dan masuk ke drawer Completed.
-- Drawer Completed adalah arsip pasif: item tidak dapat di-uncomplete/restore, diedit, di-drag, atau di-swipe. Pengguna hanya dapat melihat log atau menghapus permanen setelah dialog konfirmasi.
+#### F5. Penyelesaian Tugas & Accomplished Archive
+- Ketuk *checkbox* (`20px`, area sentuh `44×44dp`) -> memicu satu *haptic* halus (`ImpactFeedbackStyle.Light`) + animasi coret/pudar ~180ms -> item pindah dari kanvas aktif ke drawer **Accomplished**.
+- Drawer **Accomplished** mengelompokkan tugas selesai per hari lokal (`Today`, `Yesterday`, tanggal ringkas), mendukung pemulihan (*restore*) kembali ke daftar aktif via checkbox, *swipe-to-delete* dengan toast `"Entry removed."` + `"Restore"` 3 detik, serta `Clear archive` terkonfirmasi.
 
-#### F6. Edit & Swipe-to-Delete
+#### F6. Edit, Swipe-to-Delete & Kalender Sobek
 - **Edit Cepat:** Mengetuk teks tugas membuka *Bottom Sheet* ringkas untuk mengubah judul, level *urgency*, atau *deadline*.
-- **Hapus:** Geser baris ke kiri (*swipe-to-delete*) menampilkan aksi hapus berwarna coral. Saat terhapus, muncul *toast* tipis di bawah selama 3 detik berisi tombol **Undo** untuk mengembalikan item beserta posisi urutannya.
+- **Hapus:** Geser baris ke kiri (*swipe-to-delete*) menampilkan aksi hapus berwarna coral dengan satu `ImpactFeedbackStyle.Light` dan *Undo toast* 3 detik.
+- **Kalender Sobek (`TearOffCalendarMode`):** Dibuka dari ikon kalender di bilah atas atau widget kalender 4×4. Menggunakan 2-slot deck tanpa geseran lembar belakang, navigasi bulan `<` / `>` di binder spine, pemilih daftar bulan & tahun (`CalendarMonthYearPicker`) saat mengetuk bulan/tahun, catatan tempel 4 warna (`notePaper`), tanpa getaran haptic, dan tanpa tombol tambah pada tanggal/jam yang sudah lewat.
 
 #### F7. Pengingat tenggat Android
 
@@ -107,12 +111,12 @@ Seluruh akses database dibungkus di belakang antarmuka **`TodoRepository`**, seh
 ### 2.2 Tech Stack
 
 - **Core:** React Native + Expo SDK + TypeScript (`strict: true`)
-- **Local Database:** `expo-sqlite` (WAL Mode, Synchronous API)
+- **Local Database:** `expo-sqlite` (WAL Mode, Synchronous API, `user_version = 2`)
 - **State Management:** `zustand`
-- **Gesture & Motion:** `react-native-reanimated`, `react-native-gesture-handler`, `react-native-draggable-flatlist`
+- **Gesture & Motion:** `react-native-reanimated`, `react-native-worklets`, `react-native-gesture-handler`, `react-native-draggable-flatlist`, `react-native-svg`
 - **Bottom Sheet & Picker:** `@gorhom/bottom-sheet`, `@react-native-community/datetimepicker`
-- **Feedback & Icons:** `expo-haptics`, `lucide-react-native`
-- **Typography:** `@expo-google-fonts/plus-jakarta-sans`, `@expo-google-fonts/jetbrains-mono`
+- **Feedback & Icons:** `expo-haptics` (terukur/minimal), `lucide-react-native`
+- **Typography:** `@expo-google-fonts/dm-sans`, `@expo-google-fonts/lora`
 
 ---
 
@@ -156,12 +160,14 @@ Seluruh akses database dibungkus di belakang antarmuka **`TodoRepository`**, seh
 
 ```ts
 export type UrgencyLevel = 'normal' | 'high' | 'urgent';
+export type NoteColor = 'yellow' | 'mint' | 'blue' | 'pink';
 
 export interface TodoItem {
   id: string;                 // UUID v4 / nanoid
   title: string;              // Teks tugas (trimmed, non-empty)
   urgency: UrgencyLevel;      // Default: 'normal'
   dueAt: number | null;       // Unix epoch ms, null jika tanpa deadline
+  noteColor?: NoteColor;      // Warna kertas catatan kalender (opsional)
   isCompleted: boolean;       // Status selesai
   completedAt: number | null; // Unix epoch ms saat dicentang
   orderKey: number;           // Fractional index (REAL) untuk urutan manual
@@ -173,10 +179,11 @@ export interface CreateTodoInput {
   title: string;
   urgency?: UrgencyLevel;
   dueAt?: number | null;
+  noteColor?: NoteColor;
 }
 ```
 
-#### Skema SQLite (`src/db/schema.ts`)
+#### Skema SQLite (`src/db/schema.ts`, `user_version = 2`)
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -188,6 +195,7 @@ CREATE TABLE IF NOT EXISTS todos (
   title TEXT NOT NULL,
   urgency TEXT NOT NULL DEFAULT 'normal' CHECK (urgency IN ('normal', 'high', 'urgent')),
   due_at INTEGER,
+  note_color TEXT DEFAULT NULL,
   is_completed INTEGER NOT NULL DEFAULT 0 CHECK (is_completed IN (0, 1)),
   completed_at INTEGER,
   order_key REAL NOT NULL,
@@ -221,28 +229,53 @@ Alih-alih mengubah kolom `position` pada seluruh baris setiap kali pengguna meng
 ```text
 src/
 ├── app/
-│   └── RootScreen.tsx          # Kanvas tunggal: SafeArea, TopBar (Theme toggle), Input, List
+│   ├── RootScreen.tsx          # Kanvas utama: TopBar, BottomBorderInput, DraggableFlatList, Drawer & Kalender
+│   └── bootstrap.ts            # Inisialisasi SQLite, store, dan sinkronisasi widget
 ├── components/
-│   ├── BottomBorderInput.tsx   # Signature input garis bawah + inline Urgency & Deadline trigger
+│   ├── BottomBorderInput.tsx   # Signature input garis bawah + inline Urgency & Deadline guard
 │   ├── TodoRow.tsx             # Baris tugas (Grip, Checkbox, Title, Urgency dot, Deadline, Swipe)
-│   ├── CompletedDrawer.tsx     # Drawer arsip/log tugas selesai
-│   ├── CompletedLogRow.tsx     # Baris log pasif + hapus permanen terkonfirmasi
-│   ├── DeadlineSheet.tsx       # BottomSheet pemilih preset & tanggal/jam
-│   ├── EditTodoSheet.tsx       # BottomSheet edit cepat judul, urgency, dan deadline
-│   └── UndoToast.tsx           # Toast ringan 3 detik setelah swipe-to-delete
+│   ├── CompletedDrawer.tsx     # Drawer arsip Accomplished terkelompok per tanggal
+│   ├── CompletedLogRow.tsx     # Baris arsip dengan restore & swipe-to-delete
+│   ├── DeadlineSheet.tsx       # BottomSheet preset & picker tanggal/jam masa depan
+│   ├── EditTodoSheet.tsx       # BottomSheet edit judul, urgency, dan deadline
+│   ├── ReminderSheet.tsx       # BottomSheet pengingat tenggat & izin Android
+│   ├── ThemeSheet.tsx          # BottomSheet keluarga warna Peach/Mint & System/Light/Dark
+│   ├── UndoToast.tsx           # Toast 3 detik setelah hapus tugas
+│   └── calendar/
+│       ├── TearOffCalendarMode.tsx      # Mode layar kalender sobek + koordinator slot & overlay
+│       ├── CalendarHeaderCard.tsx       # Banner tanggal + binder spine (<, >, rivet 3D)
+│       ├── TearOffMonthSheet.tsx        # 2-slot deck zero-shift, perforasi SVG, peel spring
+│       ├── CalendarDayCell.tsx          # Sel tanggal & tata letak sticky note pojok
+│       ├── CalendarMonthYearPicker.tsx  # Pemilih daftar bulan (2×6) dan tahun (3×4)
+│       ├── DayStickyNoteOverlay.tsx     # Floating date pill, stage sticky note, floating pill bar
+│       └── calendarMotion.ts            # Kurva easing & konfigurasi spring kalender
 ├── db/
 │   ├── client.ts               # Inisialisasi expo-sqlite (WAL mode + migrasi user_version)
-│   ├── schema.ts               # DDL tabel & index
-│   └── todoRepository.ts       # Implementasi CRUD + fractional indexing & auto-rebalance
+│   ├── schema.ts               # DDL tabel, index, & migrasi v1 -> v2 (note_color)
+│   └── todoRepository.ts       # CRUD + validasi tenggat masa depan + fractional indexing
 ├── store/
 │   └── useTodoStore.ts         # Zustand store (optimistic updates + undo buffer + theme)
 ├── theme/
-│   └── tokens.ts               # Warna Dark (#0F1115) & Warm Light (#F7F5F0), tipografi, spacing
+│   ├── tokens.ts               # Palet Peach/Mint Light & Dark, tipografi Lora & DM Sans, spacing
+│   └── useAppTheme.ts          # Resolver tema aktif terhadap color scheme sistem
 ├── types/
-│   └── todo.ts                 # Kontrak tipe domain
-└── utils/
-    ├── dateFormat.ts           # Format ringkas ("Today, 18:00", "Tomorrow", deteksi overdue)
-    └── orderKey.ts             # Fungsi murni hitung midpoint & cek rebalance
+│   ├── todo.ts                 # Kontrak tipe domain
+│   └── widget.ts               # Kontrak snapshot, aksi pending widget, & reminder
+├── utils/
+│   ├── calendarGrid.ts         # Grid 42 hari, shiftMonth, setMonthYear, isPastCalendarDay
+│   ├── dateFormat.ts           # Format ringkas ("Today, 18:00", "Tomorrow", deteksi overdue)
+│   ├── emptyStateCopy.ts       # Copy editorial berbasis waktu & jumlah selesai
+│   ├── groupCompletedByDate.ts # Pengelompokan arsip per tanggal lokal
+│   ├── id.ts                   # Generator ID aman lintas platform
+│   ├── keyboard.ts             # Helper dismiss keyboard sebelum membuka sheet/drawer
+│   ├── keyboardRunner.ts       # Koordinator keyboardDidHide + fallback timeout
+│   ├── orderKey.ts             # Fungsi murni hitung midpoint & cek rebalance
+│   ├── placeholderPool.ts      # 20 sugesti tugas berbasis slot waktu lokal
+│   └── todoForm.ts             # Validasi submit, isPastDeadline, createDefaultCustomDeadline
+└── widget/
+    ├── nativeWidgetBridge.ts   # Jembatan modul native Android (widget, kalender, reminder)
+    ├── widgetSerializer.ts     # Serialisasi snapshot & parser antrean pending
+    └── widgetSyncController.ts # Rekonsiliasi idempoten widget/Larvis <-> SQLite <-> Zustand
 ```
 
 ---
