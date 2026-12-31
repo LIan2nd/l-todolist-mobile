@@ -138,6 +138,52 @@ object WidgetStorage {
     }
   }
 
+  fun uncompleteTodoFromWidget(
+    context: Context,
+    todoId: String,
+    updatedAt: Long = System.currentTimeMillis(),
+  ): Boolean {
+    val normalizedId = todoId.trim()
+    if (normalizedId.isEmpty()) return false
+
+    synchronized(lock) {
+      val sharedPrefs = prefs(context)
+      val pending = WidgetJsonCodec
+        .parsePendingActions(sharedPrefs.getString(KEY_PENDING_ACTIONS_JSON, null))
+        .toMutableList()
+      val lookup = lookupFor(context)
+      val existing = lookup(normalizedId)
+      if (existing == null && pending.none { it is PendingWidgetAction.Complete && it.todoId == normalizedId }) {
+        return false
+      }
+
+      pending.add(
+        PendingWidgetAction.Uncomplete(
+          actionId = UUID.randomUUID().toString(),
+          todoId = normalizedId,
+          updatedAt = updatedAt,
+        )
+      )
+
+      val baseSnapshot = readBaseSnapshotLocked(context, sharedPrefs)
+      val currentEffective = applyPendingOverlay(baseSnapshot, pending, lookup)
+      val reopenedToday = existing?.completedAt?.let {
+        WidgetDateFormatter.startOfToday(it) == WidgetDateFormatter.startOfToday(updatedAt)
+      } == true
+      val nextSnapshot = currentEffective.copy(
+        completedTodayCount = (currentEffective.completedTodayCount - if (reopenedToday) 1 else 0).coerceAtLeast(0),
+        updatedAt = updatedAt,
+      )
+
+      persistMutation(context, sharedPrefs, pending, nextSnapshot)
+      return true
+    }
+  }
+
+  private fun lookupFor(context: Context): (String) -> WidgetTodoItem? = { id ->
+    (SqliteBootstrapReader.readTodoById(context, id) as? SqliteTodoLookup.Found)?.item
+  }
+
   fun readLatestActiveTodo(context: Context, todoId: String): WidgetTodoItem? {
     val normalizedId = todoId.trim()
     if (normalizedId.isEmpty()) return null
@@ -290,9 +336,82 @@ object WidgetStorage {
   }
 
   fun calendarSnapshot(context: Context): WidgetSnapshot = synchronized(lock) {
-    val base = SqliteBootstrapReader.readSnapshot(context) ?: return readOrBootstrapSnapshot(context)
+    val base = SqliteBootstrapReader.readCalendarSnapshot(context) ?: return readOrBootstrapSnapshot(context)
     val pending = WidgetJsonCodec.parsePendingActions(prefs(context).getString(KEY_PENDING_ACTIONS_JSON, null))
-    applyPendingOverlay(base, pending)
+    applyCalendarPendingOverlay(base, pending, lookupFor(context))
+  }
+
+  /**
+   * Calendar view of the queue: completed scheduled tasks stay visible (marked done),
+   * and every day lists unfinished tasks ahead of finished ones.
+   */
+  internal fun applyCalendarPendingOverlay(
+    snapshot: WidgetSnapshot,
+    pending: List<PendingWidgetAction>,
+    lookupTodo: (String) -> WidgetTodoItem? = { null },
+  ): WidgetSnapshot {
+    val items = snapshot.activeTodos.toMutableList()
+    var minOrder = items.minOfOrNull { it.orderKey } ?: 0.0
+
+    for (action in pending) {
+      when (action) {
+        is PendingWidgetAction.Create -> {
+          if (action.dueAt != null && items.none { it.id == action.todoId }) {
+            minOrder -= ORDER_KEY_INTERVAL
+            items.add(
+              WidgetTodoItem(
+                id = action.todoId,
+                title = action.title,
+                urgency = action.urgency,
+                dueAt = action.dueAt,
+                orderKey = minOrder,
+                noteColor = action.noteColor,
+              )
+            )
+          }
+        }
+        is PendingWidgetAction.Update -> {
+          val index = items.indexOfFirst { it.id == action.todoId }
+          if (index >= 0) {
+            if (action.dueAt == null) {
+              items.removeAt(index)
+            } else {
+              items[index] = items[index].copy(
+                title = action.title,
+                urgency = action.urgency,
+                dueAt = action.dueAt,
+                noteColor = action.noteColor ?: items[index].noteColor,
+              )
+            }
+          }
+        }
+        is PendingWidgetAction.Complete -> {
+          val index = items.indexOfFirst { it.id == action.todoId }
+          if (index >= 0) {
+            items[index] = items[index].copy(isCompleted = true, completedAt = action.completedAt)
+          }
+        }
+        is PendingWidgetAction.Uncomplete -> {
+          val index = items.indexOfFirst { it.id == action.todoId }
+          if (index >= 0) {
+            items[index] = items[index].copy(isCompleted = false, completedAt = null)
+          } else {
+            lookupTodo(action.todoId)?.takeIf { it.dueAt != null }?.let {
+              items.add(it.copy(isCompleted = false, completedAt = null))
+            }
+          }
+        }
+        is PendingWidgetAction.Delete -> {
+          items.removeAll { it.id == action.todoId }
+        }
+      }
+    }
+
+    val sorted = items.sortedWith(compareBy<WidgetTodoItem> { it.isCompleted }.thenBy { it.orderKey })
+    return snapshot.copy(
+      activeTodos = sorted,
+      totalActiveCount = sorted.count { !it.isCompleted },
+    )
   }
 
   /** Reversible writes fail closed when even one queued action (or corrupt queue) is present. */
@@ -398,6 +517,7 @@ object WidgetStorage {
         is PendingWidgetAction.Delete -> {
           current = null
         }
+        is PendingWidgetAction.Uncomplete -> Unit
       }
     }
     return current
@@ -406,6 +526,7 @@ object WidgetStorage {
   internal fun applyPendingOverlay(
     snapshot: WidgetSnapshot,
     pending: List<PendingWidgetAction>,
+    lookupTodo: (String) -> WidgetTodoItem? = { null },
   ): WidgetSnapshot {
     if (pending.isEmpty()) return snapshot
 
@@ -450,6 +571,15 @@ object WidgetStorage {
           if (index >= 0) {
             items.removeAt(index)
             removedCount++
+          }
+        }
+        is PendingWidgetAction.Uncomplete -> {
+          if (items.none { it.id == action.todoId }) {
+            lookupTodo(action.todoId)?.let { restored ->
+              items.add(restored.copy(isCompleted = false, completedAt = null))
+              items.sortBy { it.orderKey }
+              addedCount++
+            }
           }
         }
       }

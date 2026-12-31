@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   colorFor,
   dateKey,
+  getPinTopperVariant,
   groupDeadlines,
   isPastCalendarDay,
   monthGrid,
@@ -83,4 +84,20 @@ test('setMonthYear jumps directly to chosen month and year with safe day clampin
   assert.equal(dateKey(setMonthYear(new Date(2028, 1, 29, 12), 1, 2032)), '2032-02-29');
   assert.equal(dateKey(setMonthYear(new Date(2027, 0, 31, 12), 3, 2029)), '2029-04-30');
   assert.equal(yearPageStart(2027), 2023);
+});
+
+test('getPinTopperVariant is deterministic and mixes bare pins with organic topper styles', () => {
+  const counts = [0, 0, 0, 0];
+  for (let day = 1; day <= 31; day++) {
+    const key = `2026-12-${String(day).padStart(2, '0')}`;
+    const first = getPinTopperVariant(key);
+    const second = getPinTopperVariant(key);
+    assert.equal(first, second);
+    assert.ok(first >= 0 && first <= 3);
+    counts[first] += 1;
+  }
+  const topped = counts[1] + counts[2] + counts[3];
+  assert.ok(counts[0] > 0, 'some days stay bare so toppers look organic');
+  assert.ok(counts[1] > 0 && counts[2] > 0 && counts[3] > 0, 'all three organic topper variants appear');
+  assert.ok(topped >= 16 && topped <= 27, `expected organic topper ratio, got ${topped}/31`);
 });

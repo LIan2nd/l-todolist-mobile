@@ -1,5 +1,83 @@
 # Daily Todo App — Development Handover
 
+## Investigasi ANR kalender di Galaxy A34 · 25 Desember 2026, 17.38 WIB
+
+Android mencatat dua ANR pada 16.54 dan 16.56 WIB. Keduanya menunggu `MotionEvent` selama 10 detik di `MainActivity`. Satu jejak menunjukkan `syncAndDrawFrame`, satu lagi pembaruan sinkron Reanimated saat SVG mengirim event layout. Keduanya mendahului APK pukul 17.05. Di APK 17.05, membuka dan menutup kalender tiga kali dengan tema Winter memicu 1.752 kegagalan `synchronouslyUpdateUIProps` terhadap view yang sudah dilepas. Dialog ANR sendiri tidak muncul lagi dalam pengujian, jadi hubungan dengan kedua ANR lama belum bisa dipastikan.
+
+- `SeasonalEnvironment.tsx` memakai satu jam `Animated.loop` dengan native driver untuk partikel latar. Kurva ayunan dan kedipan diinterpolasi dari 101 sampel. Saat layar tertutup, animasi berhenti dan partikel dilepas. Gradasi SVG statis tetap terpasang dengan opacity nol agar tidak memicu layout baru saat kalender dilepas.
+- `TearOffMonthSheet.tsx` menyimpan hasil gambar kedua lembar di tekstur Android selama kalender terbuka. Grid dihitung ulang saat bulan atau tahun berubah. Sel kosong tidak ikut diperbarui setiap menit. Gestur, durasi, tema dan data tugas tetap sama.
+- Untuk mengulang tes ADB di Galaxy A34 dengan tema Winter dan layar 1080 px, buka daftar utama, tutup keyboard dan jalankan `bash scripts/check-calendar-anr.sh 729 138`. Argumen adalah posisi piksel tombol kalender. Sesuaikan keduanya jika tata letak perangkat berbeda.
+- APK rilis ARM64 dipasang dengan `adb install -r` pada 17.36 WIB. Dua putaran masing-masing tiga kali buka-tutup menghasilkan 0 kegagalan pembaruan sinkron. Ada satu peringatan 44 frame terlewat di putaran pertama. Uji 40 sobekan dari Desember 2026 sampai April 2030 berhasil tanpa ANR atau crash. Waktu frame p95 saat uji sobek 23 ms. Popup tanggal, blur, pemilih bulan, tombol Back dan gerak partikel diperiksa tanpa mengubah tugas.
+- `npm run check` lulus (83 tes JS). `:app:testDebugUnitTest` lulus dengan hasil Gradle tersimpan (34 tes). APK berada di `android/app/build/outputs/apk/release/app-release.apk`.
+
+## Optimasi Performa Sobek Kalender (Anti-Lag/ANR) & Topper Pin Musiman Organik · 25 Desember 2026
+
+Menghilangkan *delay* berat dan ANR (`Daily Todo isn't responding`) saat menyobek lembar bulan kalender serta mengganti hiasan pin seragam dengan topper musiman organik yang tersebar pseudo-acak secara alami di dalam aplikasi dan widget Android:
+
+- **Eliminasi akar masalah lag & ANR pada kalender (`src/components/seasonal/SeasonalEnvironment.tsx`, `src/components/calendar/CalendarDayCell.tsx`, `src/components/calendar/TearOffMonthSheet.tsx`, `src/app/RootScreen.tsx`, `src/components/CompletedDrawer.tsx`, `src/components/calendar/TearOffCalendarMode.tsx`):**
+  - Menghapus `504` native `RNSVGSvgView` + `504` worklet Reanimated yang sebelumnya terpasang di dalam 84 sel kalender (menghapus `<SeasonalBurst>` dari `CalendarDayCell` dan membungkus sel dengan `memo(...)`).
+  - Mengganti `key={dateKey(date)}` pada grid 42 sel `TearOffMonthSheet` menjadi `key={slotIndex}` (`0..41`) dengan fallback konstan `EMPTY_TODOS`, sehingga pergantian bulan melakukan pembaruan prop *in-place* tanpa unmount/remount 42 sub-pohon native setiap sobekan.
+  - Mengganti seluruh partikel SVG pada `SeasonalEnvironment.tsx` menjadi `<View>` murni (`ParticleView`, 0 `RNSVGSvgView` pada animasi), membuat `SeasonalBurst` dan `SeasonalTearCascade` *self-unmounting* (0 view/worklet saat diam), membatasi `SeasonalAtmosphere` ke 8 partikel (4 saat `subtle`), serta menambahkan prop `active` sehingga maksimal hanya satu atmosfer layar aktif berjalan pada satu waktu (`RootScreen`, `CompletedDrawer`, `TearOffCalendarMode`).
+  - Menghapus `needsOffscreenAlphaCompositing` permanen pada kedua `sheetSlot` dan mengganti `withSpring` asimtotik (~600ms *tail*) pada akhir sobekan dengan `withTiming` berbasis kecepatan (`110–200ms`, `Easing.out(Easing.quad)` / `Easing.in(Easing.quad)`) sembari langsung memicu `SeasonalTearCascade` saat jari dilepas.
+- **Topper pin musiman organik pseudo-acak (`src/utils/calendarGrid.ts`, `src/components/seasonal/SeasonalEnvironment.tsx`, `src/components/calendar/CalendarDayCell.tsx`, `src/components/calendar/DayStickyNoteOverlay.tsx`, `android/app/src/main/java/com/dailytodo/app/widget/CalendarCellPainter.kt`):**
+  - Menambahkan hash deterministik FNV-1a `getPinTopperVariant(key)` (dan pasangan identik bit-for-bit `topperVariant(key)` di Kotlin) yang secara alami membiarkan ~30% pin bersih (`0`) dan memberi ~70% pin tiga variasi topper organik (`1`: tumpukan penuh, `2`: miring kiri, `3`: miring kanan + aksen).
+  - `SeasonalPinTopper` (pure `<View>`) dan `CalendarCellPainter.drawPinTopper` (Canvas) menampilkan gundukan salju menumpuk & tetesan es di **Winter**, kelopak sakura di **Spring**, daun gugur russet/ochre di **Autumn**, serta tetesan embun / kunang-kunang di **Summer** (tanpa menutupi lencana `!` pada tugas terlewat di widget). Tema klasik `Peach` & `Mint` tetap bersih (`season === null`).
+
+### Verifikasi build & instalasi · 25 Desember 2026 (17.05 WIB)
+
+- **TypeScript & JS Tests (`npm run check`):** `tsc --noEmit` 0 error; **83/83** tes JS lulus (termasuk uji baru `getPinTopperVariant` di `tests/calendarGrid.test.mjs`).
+- **Android Unit Tests (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:testDebugUnitTest --offline`):** `BUILD SUCCESSFUL in 13s`.
+- **Android Release Build (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --offline --max-workers=2`):** `BUILD SUCCESSFUL in 1m 41s`; `android/app/build/outputs/apk/release/app-release.apk` (`37,037,866 bytes`, SHA-256 `03f6833d0fd1ea7400389e221db0a27e34fe2773f2eb4fbdd0624de0d478a241`).
+- **Instalasi Perangkat (`adb -s RRCWB01YXXZ install -r android/app/build/outputs/apk/release/app-release.apk`):** `Success` di Samsung `SM_A346E` (`RRCWB01YXXZ`) tanpa menghapus data pengguna.
+
+## Tema Musiman (`Live Season` + 4 Musim Manual) & Lingkungan Interaktif · 25 Desember 2026
+
+Menambahkan sistem tema 4 musim belahan utara (Spring, Summer, Autumn, Winter) beserta mode otomatis `Live Season` dan efek lingkungan musiman di seluruh aplikasi dan widget Android, sementara tema klasik `Peach` dan `Mint` dibiarkan tetap utuh:
+
+- **Engine tema & palet musiman (`src/types/todo.ts`, `src/theme/tokens.ts`, `src/theme/useAppTheme.ts`, `src/db/todoRepository.ts`, `src/components/ThemeSheet.tsx`):**
+  - Menambahkan 5 keluarga tema baru: `seasonal` (**Live Season**, mengikuti siklus meteorologis belahan utara secara real-time: Mar–Mei Spring, Jun–Agu Summer, Sep–Nov Autumn, Des–Feb Winter, dan memperbarui otomatis saat pergantian tanggal/app resume) serta pilihan manual terkunci `spring`, `summer`, `autumn`, dan `winter`—masing-masing dengan varian `System`, `Light`, dan `Dark` sendiri.
+  - `ThemeSheet.tsx` dibagi menjadi **Classic** (`Peach`, `Mint`), **Seasons** (kartu unggulan `Live Season` dengan keterangan musim aktif saat ini + grid 2×2 `Spring`/`Summer`/`Autumn`/`Winter`), dan **Appearance** (`System`/`Light`/`Dark`).
+- **Lingkungan & efek interaktif musiman di seluruh aplikasi (`src/components/seasonal/SeasonalEnvironment.tsx`, `RootScreen.tsx`, `CompletedDrawer.tsx`, `TodoRow.tsx`, `CalendarHeaderCard.tsx`, `TearOffCalendarMode.tsx`, `TearOffMonthSheet.tsx`, `CalendarDayCell.tsx`, `DayStickyNoteOverlay.tsx`):**
+  - `SeasonalAtmosphere`: partikel halus berbasis UI-thread Reanimated 4 (`pointerEvents="none"`, mematuhi `useReducedMotion`) di layar utama, drawer arsip, dan kalender—salju turun di Winter, daun maple/ginkgo di Autumn, kelopak sakura di Spring, dan sun-motes / kunang-kunang bercahaya di Summer.
+  - `SeasonalHeaderBadge`, `SeasonalSpineDecoration` (tumpukan salju pada binder spine di Winter, kelopak/daun di musim lain), dan 8 ilustrasi botani musiman baru pada `CalendarHeaderCard` (termasuk bunga bersalju di Winter + halo radial bercahaya di semua varian Dark).
+  - `SeasonalBurst` (percikan 6 partikel musiman saat mencentang todo di daftar utama/popup kalender atau mengetuk sel kalender) dan `SeasonalTearCascade` (hujan partikel dari garis perforasi saat menyobek lembar bulan kalender).
+- **Paritas penuh pada Widget & Popup Android (`WidgetModels.kt`, `WidgetThemePalette.kt`, `TearOffCalendarWidgetProvider.kt`, `CalendarCellPainter.kt`, `CalendarDayPopupActivity.kt`, `colors.xml`, `values-night/colors.xml`, `res/drawable/`):**
+  - Menambahkan `WidgetSeason`, preferensi `SEASONAL_*` & `{SPRING,SUMMER,AUTUMN,WINTER}_*` lengkap dengan resolusi `Live Season` otomatis saat tanggal berubah, resource warna & drawable shape per musim, 8 VectorDrawable bunga musiman (termasuk bunga bersalju di Winter dan radial glow `aapt:attr` pada varian Dark), serta lapisan salju tipis di tepi atas sticky note widget kalender saat Winter.
+
+### Verifikasi build & instalasi · 25 Desember 2026 (16.51 WIB)
+
+- **TypeScript & JS Tests (`npm run check`):** `tsc --noEmit` 0 error; **82/82** tes JS lulus (termasuk uji 12 bulan `getSeasonForDate`, `Live Season`, tema musiman manual & klasik di `tests/theme.test.mjs`, serta persistensi SQLite di `tests/todoRepository.test.mjs`).
+- **Android Unit Tests (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:testDebugUnitTest --offline`):** `BUILD SUCCESSFUL in 30s` (termasuk uji `WidgetSeason.forMonth` dan `WidgetThemePreference.resolvedConcrete` di `WidgetModelsAndOverlayTest.kt`).
+- **Android Release Build (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --offline --max-workers=2`):** `BUILD SUCCESSFUL in 1m 52s`; `android/app/build/outputs/apk/release/app-release.apk` (`37,033,338 bytes`, SHA-256 `b9de7b7e7a0488037507fdece4bc7067f253df2fd2deaa534f9aa16e976e7c66`).
+- **Instalasi Perangkat (`adb -s RRCWB01YXXZ install -r android/app/build/outputs/apk/release/app-release.apk`):** `Success` di Samsung `SM_A346E` (`RRCWB01YXXZ`) tanpa menghapus data pengguna.
+
+## Status selesai & terlewat pada widget kalender + konsistensi aplikasi · 25 Desember 2026
+
+Menampilkan riwayat tugas selesai (`done`) dan menandai tegas tugas belum selesai yang terlewat (`overdue`) pada widget kalender, popup hari native, serta kalender di dalam aplikasi:
+
+- **Pipeline data kalender & toggle dua arah (`SqliteBootstrapReader.kt`, `WidgetStorage.kt`, `WidgetModels.kt`, `WidgetActionWriter.kt`, `LarvisBridgeProvider.kt`, `src/types/widget.ts`, `src/widget/widgetSerializer.ts`, `src/widget/widgetSyncController.ts`, `src/db/todoRepository.ts`):**
+  - Menambahkan `SqliteBootstrapReader.readCalendarSnapshot` + `readTodoById` dan `WidgetStorage.applyCalendarPendingOverlay` agar widget kalender menampilkan seluruh tugas bertenggat (`due_at IS NOT NULL`, aktif maupun selesai) dengan urutan aktif di depan dan selesai tetap tampak, sementara `WidgetSnapshot.activeTodos` pada widget daftar tetap aktif-saja.
+  - Menambahkan aksi `PendingWidgetAction.Uncomplete` / `WidgetStorage.uncompleteTodoFromWidget` dan `SqliteTodoRepository.uncompleteTodo` sehingga centang pada tugas selesai di popup kalender dapat dibuka kembali (reopen) dan tersinkron ke SQLite serta kedua widget.
+- **3 status visual sel kalender (`CalendarCellPainter.kt`, `TearOffCalendarWidgetProvider.kt`, `CalendarDayCell.tsx`, `TearOffMonthSheet.tsx`, `TearOffCalendarMode.tsx`):**
+  - **Terlewat & belum selesai (`overdue`, prioritas tertinggi):** bingkai koral `#C44F48` + lencana `!` koral di sudut kanan atas sticky note agar tugas terlewat tidak pernah tertutup oleh tugas selesai di hari yang sama.
+  - **Aktif mendatang (`upcoming`):** pin koral klasik dengan garis catatan (widget) atau judul (app).
+  - **Selesai (`done`):** opacity lebih tenang, pin hijau sage `#4D8B68`, dan ikon centang `✓` di dalam sticky note. Hitungan `"N pinned"` di banner widget kini menghitung tugas belum selesai saja agar selaras dengan `pinnedCount` di aplikasi.
+- **Kartu hari pada popup (`CalendarDayPopupActivity.kt`, `DayStickyNoteOverlay.tsx`):**
+  - Mengurutkan kartu tugas `overdue` → `upcoming` → `done`. Kartu selesai memakai pin & lingkaran centang hijau sage penuh dengan coretan dan metadata `HH:mm · done` (non-edit hingga di-uncheck), sedangkan kartu terlewat memakai bingkai & ring centang koral dengan metadata `HH:mm · overdue`.
+
+- **Scroll adaptif popup overflow & peningkatan tipografi percakapan (`CalendarDayPopupActivity.kt`, `activity_calendar_day_popup.xml`, `DayStickyNoteOverlay.tsx`, `CalendarHeaderCard.tsx`, `TearOffMonthSheet.tsx`, `DeadlineSheet.tsx`, `strings.xml`, `lora_medium_italic.ttf`):**
+  - Menghapus outer `ScrollView` bersarang di `activity_calendar_day_popup.xml` dan mengganti daftar catatan dengan `MaxHeightScrollView` kustom yang membatasi tinggi secara akurat berbasis tinggi viewport aktual (dikurangi inset IME/system bars), dilengkapi *vertical fading edge* (`16dp`) dan scrollbar halus, serta `EditText` multiline dengan batas baris adaptif (`4–6` baris) + *touch handoff* agar teks panjang tetap bisa digulir di dalam sticky note.
+  - Pada `DayStickyNoteOverlay.tsx`, `notesScroll` dan `stickyEditor` kini memakai batas tinggi adaptif berdasarkan `useWindowDimensions` + tinggi keyboard aktif, dengan `nestedScrollEnabled`, `fadingEdgeLength={28}`, dan `scrollEnabled` pada `TextInput`.
+  - Menyalin `Lora_500Medium_Italic.ttf` ke `android/app/src/main/res/font/lora_medium_italic.ttf` agar popup native memakai pasangan editorial `Lora Medium` + `Lora Medium Italic` + `DM Sans` yang seragam dengan aplikasi.
+  - Memperhalus bahasa antarmuka kalender agar lebih hangat & seperti mengobrol tanpa berlebihan (`"This page has turned."` + `"Nothing was pinned here — leave it light."`, `"Pin a little note"`, `"Leave a note for today"`, `"Look back on ..."`, `"That hour's already behind us — pick one still ahead."`, `running late` / `all done`, dan tahun bergaya `Lora Italic` di samping bulan `Lora Medium`).
+
+### Verifikasi build & instalasi · 25 Desember 2026 (16.28 WIB)
+
+- **TypeScript & JS Tests (`npm run check`):** `tsc --noEmit` 0 error; **80/80** tes JS lulus (termasuk uji baru `uncompleteTodo` di `tests/todoRepository.test.mjs` dan replay `'uncomplete'` di `tests/widgetSync.test.mjs`).
+- **Android Unit Tests (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:testDebugUnitTest --offline`):** `BUILD SUCCESSFUL in 23s` (memverifikasi `MaxHeightScrollView`, `@font/lora_medium_italic`, serta uji `PendingWidgetAction.Uncomplete` dan `applyCalendarPendingOverlay` di `WidgetModelsAndOverlayTest.kt`).
+- **Android Release Build (`./android/gradlew -Dorg.gradle.java.home=/usr/lib/jvm/java-17-openjdk -p android :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --offline --max-workers=2`):** `BUILD SUCCESSFUL in 1m 30s`; `android/app/build/outputs/apk/release/app-release.apk` (`36,926,133 bytes`, SHA-256 `690cc916d029ed5c2c5684fb54f45dab7dcd73a273bbb74ced9b4a8b56ce570d`).
+- **Instalasi Perangkat (`adb -s RRCWB01YXXZ install -r android/app/build/outputs/apk/release/app-release.apk`):** `Success` di Samsung `SM_A346E` (`RRCWB01YXXZ`) tanpa menghapus data pengguna.
+
 ## Rilis v0.2.0 · Kalender sobek, popup hari widget, bunga per-tema & proteksi tenggat · 24 Desember 2026
 
 Versi resmi aplikasi dinaikkan dari `0.1.0` (`versionCode 1`) ke **`0.2.0` (`versionCode 2`)** pada `package.json`, `package-lock.json`, `app.json`, dan `android/app/build.gradle` serta ditandai dengan git tag `v0.2.0`.

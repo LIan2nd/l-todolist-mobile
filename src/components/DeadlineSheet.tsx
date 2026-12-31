@@ -60,7 +60,7 @@ export const DeadlineSheet = forwardRef<BottomSheetModal, DeadlineSheetProps>(fu
   const selectPreset = useCallback((daysFromToday: number) => {
     const nextDueAt = createEndOfDayDeadline(daysFromToday);
     if (isPastDeadline(nextDueAt)) {
-      setErrorMessage('Choose a time still ahead.');
+      setErrorMessage("That hour's already behind us — pick one still ahead.");
       return;
     }
     setErrorMessage(null);
@@ -93,7 +93,7 @@ export const DeadlineSheet = forwardRef<BottomSheetModal, DeadlineSheetProps>(fu
     if (event.type === 'dismissed' || time === undefined) return;
     const nextDueAt = applyTimeToDate(draftDate, time.getTime());
     if (isPastDeadline(nextDueAt)) {
-      setErrorMessage('Choose a time still ahead.');
+      setErrorMessage("That hour's already behind us — pick one still ahead.");
       return;
     }
     setErrorMessage(null);

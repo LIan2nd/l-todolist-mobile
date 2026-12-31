@@ -328,3 +328,28 @@ test('controller reconciles widget edit and delete actions into SQLite, store, a
   controller.dispose();
   database.close();
 });
+
+test('uncomplete widget action parses and reopens a completed todo through replay', async () => {
+  const parsed = parsePendingWidgetActions(JSON.stringify([
+    { actionId: 'u1', type: 'uncomplete', todoId: 'todo-1', updatedAt: 1_790_000_000_000 },
+    { actionId: 'u2', type: 'uncomplete', todoId: '', updatedAt: 1_790_000_000_000 },
+    { actionId: 'u3', type: 'uncomplete', todoId: 'todo-1', updatedAt: 0 },
+  ]));
+  assert.deepEqual(parsed, [
+    { actionId: 'u1', type: 'uncomplete', todoId: 'todo-1', updatedAt: 1_790_000_000_000 },
+  ]);
+
+  const { database, repository, fake, controller } = createFixture();
+  const todo = repository.create({ title: 'Done then reopened', dueAt: 1_800_000_000_000 });
+  repository.completeTodo(todo.id, 1_700_000_100_000);
+  assert.equal(repository.getActiveTodos().length, 0);
+
+  fake.pushPending([{ actionId: 'reopen', type: 'uncomplete', todoId: todo.id, updatedAt: 1_700_000_200_000 }]);
+  await controller.start();
+
+  assert.equal(repository.getActiveTodos().length, 1);
+  assert.equal(repository.getCompletedTodos().length, 0);
+  assert.equal(fake.getPending().length, 0);
+  controller.dispose();
+  database.close();
+});

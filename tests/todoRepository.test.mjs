@@ -210,6 +210,10 @@ test('theme preference persists through the repository boundary', () => {
   assert.equal(repository.getTheme(), 'peach-system');
   repository.setTheme('mint-dark');
   assert.equal(repository.getTheme(), 'mint-dark');
+  repository.setTheme('seasonal-system');
+  assert.equal(repository.getTheme(), 'seasonal-system');
+  repository.setTheme('winter-dark');
+  assert.equal(repository.getTheme(), 'winter-dark');
   database.close();
 });
 
@@ -330,5 +334,25 @@ test('deleteFromWidget removes an existing todo and returns null idempotently wh
   assert.equal(secondDelete, null);
   assert.equal(blankDelete, null);
   assert.deepEqual(repository.getActiveTodos().map(({ id }) => id), [keep.id]);
+  database.close();
+});
+
+test('uncompleteTodo reopens a completed todo idempotently and keeps its deadline and color', () => {
+  const { database, repository } = createRepository();
+  const todo = repository.create({ title: 'Reopen me', dueAt: 1_800_000_000_000, noteColor: 'blue' });
+
+  repository.completeTodo(todo.id, 1_700_000_050_000);
+  assert.equal(repository.getCompletedTodos().length, 1);
+
+  const reopened = repository.uncompleteTodo(todo.id, 1_700_000_060_000);
+  assert.equal(reopened?.isCompleted, false);
+  assert.equal(reopened?.completedAt, null);
+  assert.equal(reopened?.dueAt, 1_800_000_000_000);
+  assert.equal(reopened?.noteColor, 'blue');
+  assert.equal(repository.getActiveTodos().length, 1);
+
+  // Idempotent on an already-active todo and null when missing.
+  assert.equal(repository.uncompleteTodo(todo.id)?.isCompleted, false);
+  assert.equal(repository.uncompleteTodo('missing'), null);
   database.close();
 });

@@ -57,6 +57,7 @@ export interface TodoRepository {
   update(id: string, input: UpdateTodoInput): TodoItem;
   toggleComplete(id: string): TodoItem;
   completeTodo(id: string, completedAt?: number): TodoItem | null;
+  uncompleteTodo(id: string, updatedAt?: number): TodoItem | null;
   delete(id: string): TodoItem;
   restore(todo: TodoItem): void;
   reorder(id: string, previousKey: number | null, nextKey: number | null): TodoItem[] | null;
@@ -258,6 +259,21 @@ export class SqliteTodoRepository implements TodoRepository {
     };
   }
 
+  uncompleteTodo(id: string, updatedAt?: number): TodoItem | null {
+    const current = this.getTodo(id);
+    if (current === null) return null;
+    if (!current.isCompleted) return current;
+
+    const timestamp = updatedAt ?? this.dependencies.now();
+    const nextUpdatedAt = Math.max(current.updatedAt, timestamp);
+    this.database.runSync(
+      'UPDATE todos SET is_completed = 0, completed_at = NULL, updated_at = ? WHERE id = ?',
+      nextUpdatedAt,
+      id,
+    );
+    return { ...current, isCompleted: false, completedAt: null, updatedAt: nextUpdatedAt };
+  }
+
   delete(id: string): TodoItem {
     const todo = this.requireTodo(id);
     this.database.runSync('DELETE FROM todos WHERE id = ?', id);
@@ -296,7 +312,10 @@ export class SqliteTodoRepository implements TodoRepository {
     if (preference === 'light') return 'peach-light';
     if (preference === 'system' || preference === 'peach') return 'peach-system';
     if (preference === 'mint') return 'mint-system';
-    if (preference !== undefined && /^(peach|mint)-(system|light|dark)$/.test(preference)) {
+    if (
+      preference !== undefined &&
+      /^(peach|mint|seasonal|spring|summer|autumn|winter)-(system|light|dark)$/.test(preference)
+    ) {
       return preference as ThemePreference;
     }
     return 'peach-system';

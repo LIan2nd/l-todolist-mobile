@@ -1,8 +1,10 @@
 package com.dailytodo.app.widget
 
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -11,9 +13,11 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.util.AttributeSet
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
@@ -39,6 +43,32 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+/** ScrollView that wraps content up to [maxHeightPx] and scrolls smoothly once exceeded. */
+class MaxHeightScrollView @JvmOverloads constructor(
+  context: Context,
+  attrs: AttributeSet? = null,
+) : ScrollView(context, attrs) {
+  var maxHeightPx: Int = 0
+    set(value) {
+      if (field != value) {
+        field = value
+        requestLayout()
+      }
+    }
+
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    val cappedSpec = if (maxHeightPx > 0) {
+      val mode = MeasureSpec.getMode(heightMeasureSpec)
+      val size = MeasureSpec.getSize(heightMeasureSpec)
+      val target = if (mode == MeasureSpec.UNSPECIFIED) maxHeightPx else minOf(size, maxHeightPx)
+      MeasureSpec.makeMeasureSpec(target, MeasureSpec.AT_MOST)
+    } else {
+      heightMeasureSpec
+    }
+    super.onMeasure(widthMeasureSpec, cappedSpec)
+  }
+}
+
 /**
  * Translucent calendar day popup launched directly from the Home Screen calendar widget.
  * Mirrors the in-app DayStickyNoteOverlay card, sticky-note editor, swatch bar, and past-deadline rules.
@@ -55,9 +85,11 @@ class CalendarDayPopupActivity : AppCompatActivity() {
   private lateinit var dropzone: LinearLayout
   private lateinit var dropzonePin: ImageView
   private lateinit var dropzoneText: TextView
+  private lateinit var dropzoneSubtext: TextView
   private lateinit var pastBox: LinearLayout
   private lateinit var pastText: TextView
-  private lateinit var notesScroll: ScrollView
+  private lateinit var pastSubtext: TextView
+  private lateinit var notesScroll: MaxHeightScrollView
   private lateinit var notesContainer: LinearLayout
   private lateinit var editorView: LinearLayout
   private lateinit var stickyEditor: LinearLayout
@@ -152,7 +184,11 @@ class CalendarDayPopupActivity : AppCompatActivity() {
       val padH = dp(18)
       val padV = dp(18)
       view.setPadding(bars.left + padH, bars.top + padV, bars.right + padH, bars.bottom + padV)
+      updateScrollBounds()
       insets
+    }
+    viewport.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+      updateScrollBounds()
     }
 
     backdrop.setOnClickListener { dismissWithAnimation() }
@@ -194,6 +230,14 @@ class CalendarDayPopupActivity : AppCompatActivity() {
 
     editorInput.imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
     editorInput.setRawInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+    editorInput.setOnTouchListener { v, event ->
+      if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
+        v.parent?.requestDisallowInterceptTouchEvent(
+          event.actionMasked != MotionEvent.ACTION_UP && event.actionMasked != MotionEvent.ACTION_CANCEL,
+        )
+      }
+      false
+    }
     editorInput.addTextChangedListener(object : TextWatcher {
       override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
       override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -217,13 +261,7 @@ class CalendarDayPopupActivity : AppCompatActivity() {
     datePill.text = SimpleDateFormat("EEEE, MMMM d", Locale.US).format(focusCal.time)
     dayNumber.text = focusCal.get(Calendar.DAY_OF_MONTH).toString()
 
-    // Limit notes scroll height nicely
-    notesScroll.post {
-      val maxH = dp(206)
-      if (notesScroll.height > maxH) {
-        notesScroll.layoutParams = notesScroll.layoutParams.apply { height = maxH }
-      }
-    }
+    updateScrollBounds()
 
     renderState()
     if (savedInstanceState == null) {
@@ -255,8 +293,10 @@ class CalendarDayPopupActivity : AppCompatActivity() {
     dropzone = findViewById(R.id.calendar_popup_dropzone)
     dropzonePin = findViewById(R.id.calendar_popup_dropzone_pin)
     dropzoneText = findViewById(R.id.calendar_popup_dropzone_text)
+    dropzoneSubtext = findViewById(R.id.calendar_popup_dropzone_subtext)
     pastBox = findViewById(R.id.calendar_popup_past_box)
     pastText = findViewById(R.id.calendar_popup_past_text)
+    pastSubtext = findViewById(R.id.calendar_popup_past_subtext)
     notesScroll = findViewById(R.id.calendar_popup_notes_scroll)
     notesContainer = findViewById(R.id.calendar_popup_notes_container)
     editorView = findViewById(R.id.calendar_popup_editor_view)
@@ -291,7 +331,7 @@ class CalendarDayPopupActivity : AppCompatActivity() {
     val textPrimary = color(palette.textPrimary)
     val textSecondary = color(palette.textSecondary)
     val hairline = color(palette.hairlineColor)
-    val borderIdle = color(palette.inputBorderColor())
+    val borderIdle = color(palette.inputBorderIdleColor)
     val accent = color(palette.accentColor)
     val urgent = color(palette.urgencyUrgentColor)
 
@@ -304,9 +344,12 @@ class CalendarDayPopupActivity : AppCompatActivity() {
     dropzone.background = makeDashedRect(Color.TRANSPARENT, dp(18).toFloat(), withAlpha(borderIdle, 140), dp(1.5f))
     ImageViewCompat.setImageTintList(dropzonePin, ColorStateList.valueOf(accent))
     dropzoneText.setTextColor(textPrimary)
+    dropzoneSubtext.setTextColor(textSecondary)
 
     pastBox.background = makeRoundedRect(Color.TRANSPARENT, dp(18).toFloat(), hairline, dp(1))
-    pastText.setTextColor(textSecondary)
+    pastText.setTextColor(textPrimary)
+    pastText.alpha = 0.86f
+    pastSubtext.setTextColor(color(palette.textMuted))
 
     editorPin.background = makeOval(Color.parseColor("#C44F48"))
 
@@ -366,11 +409,17 @@ class CalendarDayPopupActivity : AppCompatActivity() {
   private fun tasksForFocusDate(): List<WidgetTodoItem> {
     val snapshot = WidgetStorage.calendarSnapshot(this)
     val day = Calendar.getInstance(Locale.US)
+    val nowMs = System.currentTimeMillis()
     return snapshot.activeTodos.filter { item ->
       val due = item.dueAt ?: return@filter false
       day.timeInMillis = due
       day.dateKey() == focusDate
-    }
+    }.sortedWith(
+      // Missed unfinished work first, upcoming next, finished last.
+      compareBy<WidgetTodoItem> { it.isCompleted }
+        .thenBy { item -> !WidgetDateFormatter.isOverdue(item.dueAt, nowMs) }
+        .thenBy { it.orderKey },
+    )
   }
 
   private fun renderState() {
@@ -414,12 +463,18 @@ class CalendarDayPopupActivity : AppCompatActivity() {
     notesContainer.removeAllViews()
 
     val ink = Color.parseColor("#392620")
+    val doneInk = Color.parseColor("#5C4740")
     val metaColor = Color.parseColor("#76574E")
-    val pinRed = Color.parseColor("#C44F48")
+    val coral = Color.parseColor("#C44F48")
+    val sage = Color.parseColor("#4D8B68")
     val bodyFont: Typeface? = ResourcesCompat.getFont(this, R.font.dm_sans_regular)
     val metaFont: Typeface? = ResourcesCompat.getFont(this, R.font.dm_sans_medium)
+    val nowMs = System.currentTimeMillis()
 
     tasks.forEachIndexed { index, todo ->
+      val done = todo.isCompleted
+      val overdue = !done && WidgetDateFormatter.isOverdue(todo.dueAt, nowMs)
+
       val wrapper = FrameLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -429,6 +484,8 @@ class CalendarDayPopupActivity : AppCompatActivity() {
         }
         clipChildren = false
         clipToPadding = false
+        // Finished notes sit back so unfinished work stays the focus.
+        if (done) alpha = 0.76f
       }
 
       val cardColor = Color.parseColor(noteHex(resolvedColor(todo)))
@@ -439,17 +496,26 @@ class CalendarDayPopupActivity : AppCompatActivity() {
         )
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = makeRoundedRect(cardColor, dp(8).toFloat(), Color.TRANSPARENT, 0)
+        background = if (overdue) {
+          makeRoundedRect(cardColor, dp(8).toFloat(), coral, dp(1.25f))
+        } else {
+          makeRoundedRect(cardColor, dp(8).toFloat(), Color.TRANSPARENT, 0)
+        }
       }
 
       val checkHit = FrameLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(dp(42), dp(46))
         isClickable = true
         isFocusable = true
-        contentDescription = getString(R.string.widget_complete_task)
+        contentDescription = getString(if (done) R.string.calendar_popup_reopen_task else R.string.widget_complete_task)
         setOnClickListener {
           performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-          if (WidgetStorage.completeTodoFromWidget(this@CalendarDayPopupActivity, todo.id)) {
+          val changed = if (done) {
+            WidgetStorage.uncompleteTodoFromWidget(this@CalendarDayPopupActivity, todo.id)
+          } else {
+            WidgetStorage.completeTodoFromWidget(this@CalendarDayPopupActivity, todo.id)
+          }
+          if (changed) {
             DailyTodoWidgetUpdater.updateAllWidgets(this@CalendarDayPopupActivity)
             DailyTodoWidgetNotifier.notifyPendingActionsChanged()
             renderState()
@@ -458,36 +524,59 @@ class CalendarDayPopupActivity : AppCompatActivity() {
       }
       val circle = View(this).apply {
         layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
-        background = makeOvalStroke(Color.TRANSPARENT, ink, dp(1.5f))
+        background = when {
+          done -> makeOval(sage)
+          overdue -> makeOvalStroke(Color.TRANSPARENT, coral, dp(1.75f))
+          else -> makeOvalStroke(Color.TRANSPARENT, ink, dp(1.5f))
+        }
       }
       checkHit.addView(circle)
+      if (done) {
+        checkHit.addView(
+          ImageView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(13), dp(13), Gravity.CENTER)
+            setImageResource(R.drawable.ic_widget_check)
+            contentDescription = null
+          },
+        )
+      }
 
       val textCol = LinearLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         orientation = LinearLayout.VERTICAL
-        isClickable = true
-        isFocusable = true
         setPadding(0, dp(11), dp(12), dp(11))
-        setOnClickListener {
-          openEditEditor(todo)
-          renderState()
+        // Finished tasks are read-only here; reopen with the checkbox to edit them.
+        if (!done) {
+          isClickable = true
+          isFocusable = true
+          setOnClickListener {
+            openEditEditor(todo)
+            renderState()
+          }
         }
       }
       val titleView = TextView(this).apply {
         text = todo.title
-        setTextColor(ink)
+        setTextColor(if (done) doneInk else ink)
         textSize = 15.5f
         typeface = bodyFont
         includeFontPadding = false
+        setLineSpacing(0f, 1.15f)
+        if (done) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
       }
       val metaView = TextView(this).apply {
         val dueText = todo.dueAt?.let { formatTime(it) } ?: "23:59"
-        text = "$dueText · ${todo.urgency.wire}"
-        setTextColor(metaColor)
+        val urgencyTail = if (todo.urgency == WidgetUrgency.NORMAL) "" else " · ${todo.urgency.wire}"
+        text = when {
+          done -> "$dueText · all done"
+          overdue -> "$dueText · running late$urgencyTail"
+          else -> "$dueText · ${todo.urgency.wire}"
+        }
+        setTextColor(if (overdue) coral else metaColor)
         textSize = 12f
         typeface = metaFont
         includeFontPadding = false
-        setPadding(0, dp(2), 0, 0)
+        setPadding(0, dp(3), 0, 0)
       }
       textCol.addView(titleView)
       textCol.addView(metaView)
@@ -501,7 +590,7 @@ class CalendarDayPopupActivity : AppCompatActivity() {
           topMargin = dp(-3)
           marginStart = dp(20)
         }
-        background = makeOval(pinRed)
+        background = makeOval(if (done) sage else coral)
       }
       wrapper.addView(miniPin)
 
@@ -509,8 +598,17 @@ class CalendarDayPopupActivity : AppCompatActivity() {
     }
 
     notesScroll.layoutParams = notesScroll.layoutParams.apply {
-      height = if (tasks.size >= 4) dp(206) else ViewGroup.LayoutParams.WRAP_CONTENT
+      height = ViewGroup.LayoutParams.WRAP_CONTENT
     }
+    updateScrollBounds()
+  }
+
+  private fun updateScrollBounds() {
+    val usableH = (viewport.height - viewport.paddingTop - viewport.paddingBottom)
+      .takeIf { it > 0 }
+      ?: (resources.displayMetrics.heightPixels * 0.74f).toInt()
+    notesScroll.maxHeightPx = (usableH - dp(156)).coerceIn(dp(120), dp(320))
+    editorInput.maxLines = if (usableH < dp(380)) 4 else 6
   }
 
   private fun renderEditorControls() {
@@ -807,15 +905,6 @@ class CalendarDayPopupActivity : AppCompatActivity() {
       @Suppress("DEPRECATION")
       overridePendingTransition(0, 0)
     }
-  }
-
-  private fun WidgetThemeResources.inputBorderColor(): Int = when (this) {
-    WidgetThemePalette.forPreference(WidgetThemePreference.PEACH_DARK) -> R.color.widget_peach_dark_input_border_idle
-    WidgetThemePalette.forPreference(WidgetThemePreference.MINT_DARK) -> R.color.widget_mint_dark_input_border_idle
-    WidgetThemePalette.forPreference(WidgetThemePreference.MINT_LIGHT),
-    WidgetThemePalette.forPreference(WidgetThemePreference.MINT_SYSTEM),
-    -> R.color.widget_mint_light_input_border_idle
-    else -> R.color.widget_peach_light_input_border_idle
   }
 
   private fun color(resId: Int): Int = ContextCompat.getColor(this, resId)

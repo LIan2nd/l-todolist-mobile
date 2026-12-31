@@ -16,12 +16,15 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 
 import { fontFamily, radii, touchTargetMin, type ThemeColors } from '../theme/tokens.ts';
-import type { TodoItem } from '../types/todo.ts';
+import type { SeasonId, TodoItem } from '../types/todo.ts';
 import { formatTodoDate, isTodoOverdue } from '../utils/dateFormat.ts';
+import { SeasonalBurst } from './seasonal/SeasonalEnvironment.tsx';
 
 interface TodoRowProps {
   todo: TodoItem;
   colors: ThemeColors;
+  season?: SeasonId | null;
+  isDark?: boolean;
   isActive?: boolean;
   isCompleted?: boolean;
   enableDelete?: boolean;
@@ -37,6 +40,8 @@ const ROW_LAYOUT = LinearTransition.duration(200).reduceMotion(ReduceMotion.Syst
 export const TodoRow = memo(function TodoRow({
   todo,
   colors,
+  season = null,
+  isDark = false,
   isActive = false,
   isCompleted = false,
   enableDelete = true,
@@ -47,6 +52,7 @@ export const TodoRow = memo(function TodoRow({
 }: TodoRowProps) {
   const reduceMotion = useReducedMotion();
   const [isCompleting, setIsCompleting] = useState(false);
+  const [burstSeq, setBurstSeq] = useState(0);
   const completionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const entrance = useSharedValue(reduceMotion ? 1 : 0);
   const checkboxScale = useSharedValue(1);
@@ -73,14 +79,15 @@ export const TodoRow = memo(function TodoRow({
       : withSequence(withTiming(0.85, { duration: 70 }), withSpring(1, { duration: 170, dampingRatio: 0.8 })));
     if (!todo.isCompleted) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      if (season && !reduceMotion) setBurstSeq((value) => value + 1);
     }
     if (todo.isCompleted || reduceMotion) {
       onToggle(todo.id);
       return;
     }
     setIsCompleting(true);
-    completionTimer.current = setTimeout(() => onToggle(todo.id), 180);
-  }, [checkboxScale, onToggle, reduceMotion, todo.id, todo.isCompleted]);
+    completionTimer.current = setTimeout(() => onToggle(todo.id), season ? 240 : 180);
+  }, [checkboxScale, onToggle, reduceMotion, season, todo.id, todo.isCompleted]);
 
   const startDrag = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -116,6 +123,7 @@ export const TodoRow = memo(function TodoRow({
         </Pressable>
       )}
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: todo.isCompleted }} onPress={toggle} style={styles.checkTarget}>
+        <SeasonalBurst season={season} isDark={isDark} trigger={burstSeq} radius={22} />
         <Animated.View style={checkboxStyle}>
           <View style={[styles.checkbox, todo.isCompleted && styles.checkboxDone]}>
             {todo.isCompleted ? <Check color="#FFFFFF" size={13} strokeWidth={2.2} /> : null}

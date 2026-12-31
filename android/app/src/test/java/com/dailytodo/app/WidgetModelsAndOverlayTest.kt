@@ -3,10 +3,13 @@ package com.dailytodo.app
 import com.dailytodo.app.widget.PendingWidgetAction
 import com.dailytodo.app.widget.WidgetEditorialCopy
 import com.dailytodo.app.widget.WidgetJsonCodec
+import com.dailytodo.app.widget.WidgetSeason
 import com.dailytodo.app.widget.WidgetSnapshot
 import com.dailytodo.app.widget.WidgetStorage
+import com.dailytodo.app.widget.WidgetThemePreference
 import com.dailytodo.app.widget.WidgetTodoItem
 import com.dailytodo.app.widget.WidgetUrgency
+import java.util.Calendar
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -18,6 +21,7 @@ class WidgetModelsAndOverlayTest {
       PendingWidgetAction.Create("a1", "t1", "Morning tea", WidgetUrgency.NORMAL, null, 1_000L, noteColor = "mint"),
       PendingWidgetAction.Update("a2", "t1", "Evening tea", WidgetUrgency.URGENT, 9_000L, 2_000L, noteColor = "pink"),
       PendingWidgetAction.Complete("a3", "t2", 3_000L),
+      PendingWidgetAction.Uncomplete("a5", "t2", 3_500L),
       PendingWidgetAction.Delete("a4", "t1", 4_000L),
     )
     val encoded = WidgetJsonCodec.serializePendingActions(valid)
@@ -125,5 +129,75 @@ class WidgetModelsAndOverlayTest {
     for (item in all) {
       assertEquals(false, item.contains("perhaps", ignoreCase = true))
     }
+  }
+
+  @Test
+  fun `applyCalendarPendingOverlay keeps completed tasks visible, sorts unfinished first and supports reopen`() {
+    val base = WidgetSnapshot(
+      activeTodos = listOf(
+        WidgetTodoItem("done", "Finished", WidgetUrgency.NORMAL, 10_000L, 1.0, isCompleted = true, completedAt = 9_000L),
+        WidgetTodoItem("open", "Unfinished", WidgetUrgency.HIGH, 20_000L, 2.0),
+      ),
+    )
+
+    val plain = WidgetStorage.applyCalendarPendingOverlay(base, emptyList())
+    assertEquals(listOf("open", "done"), plain.activeTodos.map { it.id })
+    assertEquals(1, plain.totalActiveCount)
+
+    val completedInPlace = WidgetStorage.applyCalendarPendingOverlay(
+      base,
+      listOf(PendingWidgetAction.Complete("c1", "open", 30_000L)),
+    )
+    assertEquals(2, completedInPlace.activeTodos.size)
+    assertEquals(true, completedInPlace.activeTodos.single { it.id == "open" }.isCompleted)
+    assertEquals(0, completedInPlace.totalActiveCount)
+
+    val reopened = WidgetStorage.applyCalendarPendingOverlay(
+      base,
+      listOf(PendingWidgetAction.Uncomplete("u1", "done", 31_000L)),
+    )
+    val restored = reopened.activeTodos.single { it.id == "done" }
+    assertEquals(false, restored.isCompleted)
+    assertNull(restored.completedAt)
+    assertEquals(2, reopened.totalActiveCount)
+
+    val deleted = WidgetStorage.applyCalendarPendingOverlay(
+      base,
+      listOf(PendingWidgetAction.Delete("d1", "done", 32_000L)),
+    )
+    assertEquals(listOf("open"), deleted.activeTodos.map { it.id })
+  }
+
+  @Test
+  fun `applyPendingOverlay restores a reopened SQLite task into the active list`() {
+    val initial = WidgetSnapshot(activeTodos = emptyList(), totalActiveCount = 0)
+    val sqliteDone = WidgetTodoItem("t9", "Back again", WidgetUrgency.NORMAL, 50_000L, 512.0, isCompleted = true, completedAt = 1_000L)
+    val result = WidgetStorage.applyPendingOverlay(
+      initial,
+      listOf(PendingWidgetAction.Uncomplete("u1", "t9", 2_000L)),
+    ) { id -> sqliteDone.takeIf { it.id == id } }
+    assertEquals(1, result.totalActiveCount)
+    assertEquals(false, result.activeTodos.single().isCompleted)
+  }
+
+  @Test
+  fun `WidgetSeason and WidgetThemePreference resolve live and manual seasons accurately`() {
+    assertEquals(WidgetSeason.WINTER, WidgetSeason.forMonth(12))
+    assertEquals(WidgetSeason.WINTER, WidgetSeason.forMonth(1))
+    assertEquals(WidgetSeason.SPRING, WidgetSeason.forMonth(4))
+    assertEquals(WidgetSeason.SUMMER, WidgetSeason.forMonth(7))
+    assertEquals(WidgetSeason.AUTUMN, WidgetSeason.forMonth(10))
+
+    assertEquals(WidgetThemePreference.SEASONAL_SYSTEM, WidgetThemePreference.fromWire("seasonal-system"))
+    assertEquals(WidgetThemePreference.WINTER_DARK, WidgetThemePreference.fromWire("winter-dark"))
+    assertEquals(WidgetThemePreference.AUTUMN_LIGHT, WidgetThemePreference.fromWire("autumn-light"))
+
+    val dec = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 25) }
+    val apr = Calendar.getInstance().apply { set(2026, Calendar.APRIL, 12) }
+    assertEquals(WidgetThemePreference.WINTER_SYSTEM, WidgetThemePreference.SEASONAL_SYSTEM.resolvedConcrete(dec))
+    assertEquals(WidgetThemePreference.SPRING_DARK, WidgetThemePreference.SEASONAL_DARK.resolvedConcrete(apr))
+    assertEquals(WidgetSeason.WINTER, WidgetThemePreference.SEASONAL_SYSTEM.resolvedSeason(dec))
+    assertEquals(WidgetSeason.AUTUMN, WidgetThemePreference.AUTUMN_LIGHT.resolvedSeason(dec))
+    assertNull(WidgetThemePreference.PEACH_SYSTEM.resolvedSeason(dec))
   }
 }

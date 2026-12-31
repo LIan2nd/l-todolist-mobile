@@ -4,24 +4,28 @@ import {
   BottomSheetView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import { Check } from 'lucide-react-native';
+import { Check, Sparkles } from 'lucide-react-native';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  classicThemeFamilies,
   fontFamily,
+  getSeasonForDate,
   getThemeFamily,
   getThemeMode,
   radii,
+  seasonLabels,
+  seasonalThemeFamilies,
   spacing,
-  themeFamilies,
   themeModes,
   withThemeFamily,
   withThemeMode,
   type ThemeColors,
 } from '../theme/tokens.ts';
 import type { ThemeFamily, ThemeMode, ThemePreference } from '../types/todo.ts';
+import { SeasonGlyph } from './seasonal/SeasonalEnvironment.tsx';
 
 export interface ThemeSheetHandle {
   present(): void;
@@ -33,6 +37,11 @@ interface ThemeSheetProps {
   value: ThemePreference;
   onChange(theme: ThemePreference): void;
 }
+
+const SEASON_ROWS = [
+  [0, 1],
+  [2, 3],
+] as const;
 
 export const ThemeSheet = forwardRef<ThemeSheetHandle, ThemeSheetProps>(function ThemeSheet(
   { colors, value, onChange },
@@ -77,6 +86,9 @@ export const ThemeSheet = forwardRef<ThemeSheetHandle, ThemeSheetProps>(function
 
   const selectedFamily = getThemeFamily(value);
   const selectedMode = getThemeMode(value);
+  const liveSeason = getSeasonForDate(new Date());
+  const liveMeta = seasonLabels[liveSeason];
+  const isLiveSelected = selectedFamily === 'seasonal';
 
   return (
     <BottomSheetModal
@@ -92,9 +104,10 @@ export const ThemeSheet = forwardRef<ThemeSheetHandle, ThemeSheetProps>(function
     >
       <BottomSheetView style={[styles.content, { paddingBottom: spacing.xl + insets.bottom }]}>
         <Text style={styles.title}>Theme</Text>
-        <Text style={styles.sectionLabel}>Color</Text>
+
+        <Text style={styles.sectionLabel}>Classic</Text>
         <View style={styles.optionRow}>
-          {themeFamilies.map((choice) => {
+          {classicThemeFamilies.map((choice) => {
             const selected = choice.id === selectedFamily;
             return (
               <Pressable
@@ -118,7 +131,74 @@ export const ThemeSheet = forwardRef<ThemeSheetHandle, ThemeSheetProps>(function
             );
           })}
         </View>
-        <Text style={[styles.sectionLabel, styles.appearanceLabel]}>Appearance</Text>
+
+        <Text style={[styles.sectionLabel, styles.groupSpacing]}>Seasons</Text>
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: isLiveSelected }}
+          onPress={() => selectFamily('seasonal')}
+          style={({ pressed }) => [
+            styles.liveOption,
+            isLiveSelected && styles.optionSelected,
+            pressed && styles.optionPressed,
+          ]}
+        >
+          <View style={styles.liveIconWrap}>
+            <SeasonGlyph season={liveSeason} size={18} color={liveMeta.swatches[0]} />
+          </View>
+          <View style={styles.liveCopy}>
+            <View style={styles.liveTitleRow}>
+              <Text style={styles.optionLabel}>Live Season</Text>
+              <Sparkles size={13} strokeWidth={1.9} color={colors.accent} />
+            </View>
+            <Text style={styles.liveSubline}>
+              Follows real-world cycle · {liveMeta.label} now
+            </Text>
+          </View>
+          <View style={styles.swatches}>
+            <View style={[styles.swatch, { backgroundColor: liveMeta.swatches[0] }]} />
+            <View style={[styles.swatch, styles.swatchOverlap, { backgroundColor: liveMeta.swatches[1] }]} />
+          </View>
+          {isLiveSelected ? <Check color={colors.accent} size={17} strokeWidth={2} /> : null}
+        </Pressable>
+
+        <View style={styles.seasonGrid}>
+          {SEASON_ROWS.map((row, rowIndex) => (
+            <View key={rowIndex} style={styles.optionRow}>
+              {row.map((idx) => {
+                const choice = seasonalThemeFamilies[idx]!;
+                const selected = choice.id === selectedFamily;
+                return (
+                  <Pressable
+                    key={choice.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => selectFamily(choice.id)}
+                    style={({ pressed }) => [
+                      styles.seasonOption,
+                      selected && styles.optionSelected,
+                      pressed && styles.optionPressed,
+                    ]}
+                  >
+                    <SeasonGlyph season={choice.id} size={15} color={choice.swatches[0]} />
+                    <View style={styles.seasonCopy}>
+                      <Text style={styles.seasonLabel} numberOfLines={1}>
+                        {choice.label}
+                      </Text>
+                    </View>
+                    <View style={styles.swatchesSmall}>
+                      <View style={[styles.swatchSmall, { backgroundColor: choice.swatches[0] }]} />
+                      <View style={[styles.swatchSmall, styles.swatchSmallOverlap, { backgroundColor: choice.swatches[1] }]} />
+                    </View>
+                    {selected ? <Check color={colors.accent} size={15} strokeWidth={2.1} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+
+        <Text style={[styles.sectionLabel, styles.groupSpacing]}>Appearance</Text>
         <View style={styles.optionRow}>
           {themeModes.map((choice) => {
             const selected = choice.id === selectedMode;
@@ -154,7 +234,7 @@ function createStyles(colors: ThemeColors) {
       fontFamily: fontFamily.editorialMedium,
       fontSize: 19,
       lineHeight: 26,
-      marginBottom: spacing.lg,
+      marginBottom: spacing.md,
     },
     sectionLabel: {
       color: colors.textSecondary,
@@ -163,25 +243,80 @@ function createStyles(colors: ThemeColors) {
       lineHeight: 18,
       marginBottom: spacing.sm,
     },
-    appearanceLabel: { marginTop: spacing.lg },
+    groupSpacing: { marginTop: spacing.md },
     optionRow: { flexDirection: 'row', gap: spacing.sm },
     option: {
       alignItems: 'center',
       borderRadius: radii.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.borderHairline,
       flex: 1,
       flexDirection: 'row',
       gap: spacing.sm,
-      minHeight: 48,
+      minHeight: 46,
       paddingHorizontal: spacing.md,
     },
-    optionSelected: { backgroundColor: colors.accentSoft },
+    liveOption: {
+      alignItems: 'center',
+      borderRadius: radii.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.borderHairline,
+      flexDirection: 'row',
+      gap: 10,
+      minHeight: 54,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 9,
+      marginBottom: spacing.sm,
+    },
+    liveIconWrap: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: colors.bgSubtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    liveCopy: { flex: 1 },
+    liveTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    liveSubline: {
+      color: colors.textSecondary,
+      fontFamily: fontFamily.sansRegular,
+      fontSize: 12,
+      lineHeight: 16,
+      marginTop: 1,
+    },
+    seasonGrid: { gap: spacing.sm },
+    seasonOption: {
+      alignItems: 'center',
+      borderRadius: radii.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.borderHairline,
+      flex: 1,
+      flexDirection: 'row',
+      gap: 7,
+      minHeight: 44,
+      paddingHorizontal: 11,
+    },
+    seasonCopy: { flex: 1 },
+    seasonLabel: {
+      color: colors.textPrimary,
+      fontFamily: fontFamily.sansMedium,
+      fontSize: 14,
+      lineHeight: 19,
+    },
+    optionSelected: {
+      backgroundColor: colors.accentSoft,
+      borderColor: colors.accent + '66',
+    },
     optionPressed: { opacity: 0.72 },
     swatches: { flexDirection: 'row', width: 27 },
     swatch: { borderRadius: 9, height: 18, width: 18 },
     swatchOverlap: { marginLeft: -9 },
+    swatchesSmall: { flexDirection: 'row', width: 22 },
+    swatchSmall: { borderRadius: 7, height: 14, width: 14 },
+    swatchSmallOverlap: { marginLeft: -6 },
     optionLabel: {
       color: colors.textPrimary,
-      flex: 1,
       fontFamily: fontFamily.sansMedium,
       fontSize: 15,
       lineHeight: 20,
@@ -189,6 +324,8 @@ function createStyles(colors: ThemeColors) {
     modeOption: {
       alignItems: 'center',
       borderRadius: radii.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.borderHairline,
       flex: 1,
       justifyContent: 'center',
       minHeight: 44,

@@ -468,6 +468,16 @@ class LarvisBridgeProvider : ContentProvider() {
             )
           }
         }
+        is PendingWidgetAction.Uncomplete -> {
+          val existing = byId[action.todoId]
+          if (existing != null && existing.isCompleted) {
+            byId[action.todoId] = existing.copy(
+              isCompleted = false,
+              completedAt = null,
+              updatedAt = maxOf(existing.updatedAt, action.updatedAt),
+            )
+          }
+        }
         is PendingWidgetAction.Delete -> {
           byId.remove(action.todoId)
         }

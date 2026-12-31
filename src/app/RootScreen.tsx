@@ -19,6 +19,7 @@ import { ReminderSheet, type ReminderSheetHandle } from '../components/ReminderS
 import { ThemeSheet, type ThemeSheetHandle } from '../components/ThemeSheet.tsx';
 import { TodoRow } from '../components/TodoRow.tsx';
 import { UndoToast } from '../components/UndoToast.tsx';
+import { SeasonalAtmosphere, SeasonalHeaderBadge } from '../components/seasonal/SeasonalEnvironment.tsx';
 import { useTodoStore } from '../store/useTodoStore.ts';
 import { fontFamily, spacing, touchTargetMin } from '../theme/tokens.ts';
 import { useAppTheme } from '../theme/useAppTheme.ts';
@@ -46,7 +47,7 @@ export function RootScreen() {
   const [calendar, setCalendar] = useState<CalendarRequest | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [remindersReady, setRemindersReady] = useState(true);
-  const { preference, colors } = useAppTheme();
+  const { preference, colors, season, isAutoSeason, isDark } = useAppTheme();
   const activeTodos = useTodoStore((state) => state.activeTodos);
   const completedTodos = useTodoStore((state) => state.completedTodos);
   const undoTodo = useTodoStore((state) => state.undoTodo);
@@ -155,13 +156,15 @@ export function RootScreen() {
     <TodoRow
       todo={item}
       colors={colors}
+      season={season}
+      isDark={isDark}
       drag={drag}
       isActive={isActive}
       onToggle={handleToggle}
       onEdit={openEditor}
       onDelete={handleDelete}
     />
-  ), [colors, handleDelete, handleToggle, openEditor]);
+  ), [colors, handleDelete, handleToggle, isDark, openEditor, season]);
 
   const handleDragEnd = useCallback(({ from, to }: { from: number; to: number }) => {
     const todo = activeTodos[from];
@@ -199,12 +202,15 @@ export function RootScreen() {
     <CompletedDrawer
       todos={completedTodos}
       colors={colors}
+      season={season}
+      isDark={isDark}
+      isOpen={isDrawerOpen}
       onClose={closeDrawer}
       onDelete={deleteTodo}
       onClearAll={clearCompleted}
       onRestore={restoreCompleted}
     />
-  ), [clearCompleted, closeDrawer, colors, completedTodos, deleteTodo, restoreCompleted]);
+  ), [clearCompleted, closeDrawer, colors, completedTodos, deleteTodo, isDark, isDrawerOpen, restoreCompleted, season]);
 
   // Let the initial widget intent choose which input (if any) owns the keyboard.
   if (!launchReady) return null;
@@ -227,6 +233,7 @@ export function RootScreen() {
       >
         <View style={[styles.screen, { paddingTop: insets.top }]}
           importantForAccessibility={calendar ? 'no-hide-descendants' : 'auto'}>
+          <SeasonalAtmosphere season={season} isDark={isDark} colors={colors} active={calendar === null && !isDrawerOpen} />
           <View style={styles.topBar}>
             <View style={styles.dateGroup}>
               <Pressable
@@ -238,6 +245,7 @@ export function RootScreen() {
                 <ListChecks color={colors.accent} size={20} strokeWidth={1.75} />
               </Pressable>
               <Text numberOfLines={1} adjustsFontSizeToFit style={styles.date}>{DATE_FORMATTER.format(new Date())}</Text>
+              <SeasonalHeaderBadge season={season} isAutoSeason={isAutoSeason} colors={colors} />
             </View>
             <View style={styles.topActions}>
               <Pressable
@@ -305,7 +313,7 @@ export function RootScreen() {
 
 function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) {
   return StyleSheet.create({
-    screen: { backgroundColor: colors.bgCanvas, flex: 1, paddingHorizontal: spacing.xl },
+    screen: { backgroundColor: colors.bgCanvas, flex: 1, paddingHorizontal: spacing.xl, overflow: 'hidden' },
     topBar: { alignItems: 'center', flexDirection: 'row', height: 48, justifyContent: 'space-between' },
     topActions: { alignItems: 'center', flexDirection: 'row' },
     reminderDot: {

@@ -7,20 +7,12 @@
   android:clickable="true"
   android:focusable="true">
 
-  <ScrollView
+  <FrameLayout
+    android:id="@+id/calendar_popup_viewport"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:overScrollMode="never"
-    android:scrollbars="none">
-
-    <FrameLayout
-      android:id="@+id/calendar_popup_viewport"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:paddingHorizontal="18dp"
-      android:paddingVertical="18dp">
+    android:paddingHorizontal="18dp"
+    android:paddingVertical="18dp">
 
       <LinearLayout
         android:id="@+id/calendar_popup_group"
@@ -39,12 +31,13 @@
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:ellipsize="end"
-          android:fontFamily="@font/dm_sans_medium"
+          android:fontFamily="@font/lora_medium"
+          android:letterSpacing="-0.01"
           android:maxLines="1"
           android:paddingHorizontal="18dp"
           android:paddingVertical="8dp"
           android:text="Thursday, December 24"
-          android:textSize="14sp" />
+          android:textSize="14.5sp" />
 
         <!-- Stage Card -->
         <LinearLayout
@@ -106,19 +99,31 @@
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:layout_marginTop="10dp"
-                  android:fontFamily="@font/dm_sans_medium"
+                  android:fontFamily="@font/lora_medium_italic"
+                  android:gravity="center"
                   android:text="@string/calendar_popup_pin_task"
-                  android:textSize="15.5sp" />
+                  android:textSize="16.5sp" />
+
+                <TextView
+                  android:id="@+id/calendar_popup_dropzone_subtext"
+                  style="@style/WidgetTaskText"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:fontFamily="@font/dm_sans_regular"
+                  android:gravity="center"
+                  android:text="@string/calendar_popup_pin_subtext"
+                  android:textSize="12.5sp" />
               </LinearLayout>
 
               <!-- Empty past day notice -->
               <LinearLayout
                 android:id="@+id/calendar_popup_past_box"
                 android:layout_width="match_parent"
-                android:layout_height="120dp"
+                android:layout_height="124dp"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:visibility="gone">
 
                 <TextView
@@ -126,18 +131,35 @@
                   style="@style/WidgetMetaText"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
-                  android:fontFamily="@font/dm_sans_medium"
+                  android:fontFamily="@font/lora_medium_italic"
+                  android:gravity="center"
                   android:text="@string/calendar_popup_past_day"
-                  android:textSize="13.5sp" />
+                  android:textSize="16sp" />
+
+                <TextView
+                  android:id="@+id/calendar_popup_past_subtext"
+                  style="@style/WidgetTaskText"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="5dp"
+                  android:fontFamily="@font/dm_sans_regular"
+                  android:gravity="center"
+                  android:lineSpacingMultiplier="1.2"
+                  android:text="@string/calendar_popup_past_subtext"
+                  android:textSize="12.5sp" />
               </LinearLayout>
 
               <!-- Notes list -->
-              <ScrollView
+              <com.dailytodo.app.widget.MaxHeightScrollView
                 android:id="@+id/calendar_popup_notes_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:overScrollMode="never"
-                android:scrollbars="none"
+                android:fadeScrollbars="true"
+                android:fadingEdgeLength="16dp"
+                android:overScrollMode="ifContentScrolls"
+                android:requiresFadingEdge="vertical"
+                android:scrollbarSize="2.5dp"
+                android:scrollbars="vertical"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -146,8 +168,8 @@
                   android:layout_height="wrap_content"
                   android:orientation="vertical"
                   android:paddingTop="5dp"
-                  android:paddingBottom="2dp" />
-              </ScrollView>
+                  android:paddingBottom="4dp" />
+              </com.dailytodo.app.widget.MaxHeightScrollView>
             </LinearLayout>
 
             <!-- Editor View Content -->
@@ -188,7 +210,11 @@
                     android:imeOptions="actionDone|flagNoExtractUi"
                     android:importantForAutofill="no"
                     android:inputType="textCapSentences|textMultiLine"
-                    android:minHeight="110dp"
+                    android:lineSpacingMultiplier="1.15"
+                    android:maxLines="6"
+                    android:minHeight="106dp"
+                    android:overScrollMode="ifContentScrolls"
+                    android:scrollbars="vertical"
                     android:textColor="#392620"
                     android:textColorHint="#76574E"
                     android:textSize="16sp" />
@@ -330,7 +356,7 @@
               android:layout_height="wrap_content"
               android:layout_marginStart="6dp"
               android:fontFamily="@font/dm_sans_medium"
-              android:text="@string/calendar_popup_pin_task"
+              android:text="@string/calendar_popup_pin_action"
               android:textSize="14sp" />
           </LinearLayout>
         </LinearLayout>
@@ -413,5 +439,4 @@
         </LinearLayout>
       </LinearLayout>
     </FrameLayout>
-  </ScrollView>
 </FrameLayout>

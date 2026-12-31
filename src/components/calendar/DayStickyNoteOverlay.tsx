@@ -10,6 +10,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -26,6 +27,7 @@ import type { TodoItem } from '../../types/todo.ts';
 import {
   colorFor,
   dateKey,
+  getPinTopperVariant,
   isPastCalendarDay,
   months,
   noteColors,
@@ -38,7 +40,11 @@ import {
   getNextUrgency,
   isPastDeadline,
 } from '../../utils/todoForm.ts';
+import { isTodoOverdue } from '../../utils/dateFormat.ts';
 import { calendarEaseOut } from './calendarMotion.ts';
+import { SeasonalBurst, SeasonalPinTopper } from '../seasonal/SeasonalEnvironment.tsx';
+
+const doneGreen = '#4D8B68';
 
 interface DayProps {
   visible: boolean;
@@ -61,15 +67,17 @@ function timeLabel(timestamp: number) {
 function EditorView({
   date,
   todo,
+  editorMaxHeight,
   onCancel,
   onDone,
 }: {
   date: Date;
   todo: TodoItem | null;
+  editorMaxHeight: number;
   onCancel(): void;
   onDone(): void;
 }) {
-  const { colors } = useAppTheme();
+  const { colors, season, isDark } = useAppTheme();
   const add = useTodoStore((state) => state.addTodo);
   const update = useTodoStore((state) => state.updateTodo);
   const remove = useTodoStore((state) => state.deleteTodo);
@@ -94,11 +102,11 @@ function EditorView({
       todo === null &&
       (isPastCalendarDay(date, new Date(currentNow)) || isPastDeadline(dueAt, currentNow))
     ) {
-      setTimeError('Choose a time still ahead.');
+      setTimeError("That hour's already behind us — pick one still ahead.");
       return;
     }
     if (todo !== null && dueAt !== todo.dueAt && isPastDeadline(dueAt, currentNow)) {
-      setTimeError('Choose a time still ahead.');
+      setTimeError("That hour's already behind us — pick one still ahead.");
       return;
     }
     const input = { title: title.trim(), urgency, dueAt, noteColor: color };
@@ -120,23 +128,32 @@ function EditorView({
             {date.getDate()}
           </Text>
           <View style={styles.stageMain}>
-            <View style={[styles.stickyEditor, { backgroundColor: notePaper[color] }]}>
+            <View
+              style={[
+                styles.stickyEditor,
+                { backgroundColor: notePaper[color], maxHeight: editorMaxHeight },
+              ]}
+            >
               <View style={styles.pushpinWrap} pointerEvents="none">
                 <View style={styles.pushpinShadow} />
                 <View style={styles.pushpinHead}>
                   <View style={styles.pushpinGlint} />
+                </View>
+                <View style={styles.editorPinTopperAnchor}>
+                  <SeasonalPinTopper season={season} isDark={isDark} variant={1} scale={1.3} />
                 </View>
               </View>
               <TextInput
                 style={styles.editorInput}
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Write a task..."
+                placeholder="Jot something down for this day…"
                 placeholderTextColor={peachLightColors.textSecondary}
                 accessibilityLabel="Task title"
                 autoFocus
                 selectionColor={ink}
                 multiline
+                scrollEnabled
                 textAlignVertical="top"
               />
             </View>
@@ -269,7 +286,7 @@ function EditorView({
             if (event.type === 'set' && time) {
               const candidate = applyTimeToDate(date.getTime(), time.getTime());
               if ((todo === null || candidate !== todo.dueAt) && isPastDeadline(candidate)) {
-                setTimeError('Choose a time still ahead.');
+                setTimeError("That hour's already behind us — pick one still ahead.");
                 return;
               }
               setTimeError(null);
@@ -292,15 +309,35 @@ export function DayStickyNoteOverlay({
   onRequestClose,
   onClosed,
 }: DayProps) {
-  const { colors } = useAppTheme();
+  const { colors, season, isDark } = useAppTheme();
+  const { height: windowHeight } = useWindowDimensions();
   const reduced = useReducedMotion();
   const toggle = useTodoStore((state) => state.toggleTodo);
   const [editing, setEditing] = useState<TodoItem | 'new' | null>(
     autoCompose && !past ? 'new' : null,
   );
+  const [burstById, setBurstById] = useState<Record<string, number>>({});
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const progress = useSharedValue(0);
   const latestOnClosedRef = useRef(onClosed);
   latestOnClosedRef.current = onClosed;
+
+  useEffect(() => {
+    const onShow = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const onHide = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      onShow.remove();
+      onHide.remove();
+    };
+  }, []);
+
+  const availableHeight = Math.max(260, windowHeight - topOffset - keyboardHeight);
+  const notesMaxHeight = Math.max(128, Math.min(308, Math.round(availableHeight - 168)));
+  const editorMaxHeight = Math.max(140, Math.min(220, Math.round(availableHeight - 196)));
 
   const notifyClosed = useCallback(() => {
     latestOnClosedRef.current();
@@ -355,6 +392,13 @@ export function DayStickyNoteOverlay({
   });
 
   const activeEditing = past && editing === 'new' ? null : editing;
+  // Missed unfinished work first, upcoming next, finished last.
+  const listNow = Date.now();
+  const orderedTodos = [...todos].sort((left, right) => {
+    const rank = (todo: TodoItem) =>
+      todo.isCompleted ? 2 : isTodoOverdue(todo.dueAt, false, listNow) ? 0 : 1;
+    return rank(left) - rank(right) || left.orderKey - right.orderKey;
+  });
 
   const create = () => {
     if (!past) setEditing('new');
@@ -408,6 +452,7 @@ export function DayStickyNoteOverlay({
               <EditorView
                 date={date}
                 todo={activeEditing === 'new' ? null : activeEditing}
+                editorMaxHeight={editorMaxHeight}
                 onCancel={handleEditorCancel}
                 onDone={requestClose}
               />
@@ -431,8 +476,11 @@ export function DayStickyNoteOverlay({
                       {todos.length === 0 ? (
                         past ? (
                           <View style={[styles.dropzone, { borderColor: colors.borderHairline }]}>
-                            <Text style={[typography.controlLabel, { color: colors.textSecondary }]}>
-                              This day has passed.
+                            <Text style={[styles.quietHeadline, { color: colors.textPrimary }]}>
+                              This page has turned.
+                            </Text>
+                            <Text style={[styles.quietSubline, { color: colors.textSecondary }]}>
+                              Nothing was pinned here — leave it light.
                             </Text>
                           </View>
                         ) : (
@@ -449,49 +497,94 @@ export function DayStickyNoteOverlay({
                               <Pin strokeWidth={1.85} color={colors.accent} size={24} />
                             </View>
                             <Text style={[styles.dropzoneText, { color: colors.textPrimary }]}>
-                              Pin a task
+                              Pin a little note
+                            </Text>
+                            <Text style={[styles.quietSubline, { color: colors.textSecondary }]}>
+                              Tap to jot something down for this day
                             </Text>
                           </Pressable>
                         )
                       ) : (
                         <ScrollView
-                          style={styles.notesScroll}
+                          style={{ maxHeight: notesMaxHeight }}
                           contentContainerStyle={styles.notesContent}
-                          showsVerticalScrollIndicator={false}
+                          nestedScrollEnabled
+                          keyboardShouldPersistTaps="handled"
+                          fadingEdgeLength={28}
+                          showsVerticalScrollIndicator={orderedTodos.length > 2}
                         >
-                          {todos.map((todo) => (
-                            <View
-                              key={todo.id}
-                              style={[styles.noteCard, { backgroundColor: notePaper[colorFor(todo)] }]}
-                            >
-                              <View style={styles.listPin} pointerEvents="none" />
-                              <Pressable
-                                accessibilityRole="checkbox"
-                                accessibilityState={{ checked: todo.isCompleted }}
-                                accessibilityLabel={todo.title}
-                                onPress={() => toggle(todo.id)}
-                                style={styles.checkArea}
+                          {orderedTodos.map((todo) => {
+                            const done = todo.isCompleted;
+                            const overdue = isTodoOverdue(todo.dueAt, done, listNow);
+                            return (
+                              <View
+                                key={todo.id}
+                                style={[
+                                  styles.noteCard,
+                                  { backgroundColor: notePaper[colorFor(todo)] },
+                                  overdue && styles.noteCardOverdue,
+                                  done && styles.noteCardDone,
+                                ]}
                               >
-                                <View style={styles.checkCircle}>
-                                  {todo.isCompleted ? (
-                                    <Check size={14} strokeWidth={2.2} color={ink} />
-                                  ) : null}
+                                <View
+                                  style={[styles.listPin, done && { backgroundColor: doneGreen }]}
+                                  pointerEvents="none"
+                                />
+                                <View style={styles.listPinTopperAnchor} pointerEvents="none">
+                                  <SeasonalPinTopper
+                                    season={season}
+                                    isDark={isDark}
+                                    variant={getPinTopperVariant(todo.id)}
+                                    scale={1.15}
+                                  />
                                 </View>
-                              </Pressable>
-                              <Pressable
-                                accessibilityRole="button"
-                                onPress={() => setEditing(todo)}
-                                style={styles.noteBody}
-                              >
-                                <Text style={[styles.noteTitle, todo.isCompleted && styles.done]}>
-                                  {todo.title}
-                                </Text>
-                                <Text style={styles.noteMeta}>
-                                  {timeLabel(todo.dueAt!)} · {todo.urgency}
-                                </Text>
-                              </Pressable>
-                            </View>
-                          ))}
+                                <Pressable
+                                  accessibilityRole="checkbox"
+                                  accessibilityState={{ checked: done }}
+                                  accessibilityLabel={todo.title}
+                                  onPress={() => {
+                                    if (!done && season) {
+                                      setBurstById((prev) => ({ ...prev, [todo.id]: (prev[todo.id] ?? 0) + 1 }));
+                                    }
+                                    toggle(todo.id);
+                                  }}
+                                  style={styles.checkArea}
+                                >
+                                  <SeasonalBurst
+                                    season={season}
+                                    isDark={isDark}
+                                    trigger={burstById[todo.id] ?? 0}
+                                    radius={20}
+                                  />
+                                  <View
+                                    style={[
+                                      styles.checkCircle,
+                                      overdue && styles.checkCircleOverdue,
+                                      done && styles.checkCircleDone,
+                                    ]}
+                                  >
+                                    {done ? <Check size={13} strokeWidth={2.6} color="#FFFFFF" /> : null}
+                                  </View>
+                                </Pressable>
+                                <Pressable
+                                  accessibilityRole="button"
+                                  disabled={done}
+                                  onPress={() => setEditing(todo)}
+                                  style={styles.noteBody}
+                                >
+                                  <Text style={[styles.noteTitle, done && styles.done]}>{todo.title}</Text>
+                                  <Text style={[styles.noteMeta, overdue && styles.noteMetaOverdue]}>
+                                    {timeLabel(todo.dueAt!)} ·{' '}
+                                    {done
+                                      ? 'all done'
+                                      : overdue
+                                        ? `running late${todo.urgency === 'normal' ? '' : ` · ${todo.urgency}`}`
+                                        : todo.urgency}
+                                  </Text>
+                                </Pressable>
+                              </View>
+                            );
+                          })}
                         </ScrollView>
                       )}
                     </View>
@@ -523,7 +616,7 @@ export function DayStickyNoteOverlay({
                     >
                       <Pin color={colors.bgSurface} strokeWidth={1.9} size={14} />
                       <Text style={[styles.primaryPillText, { color: colors.bgSurface }]}>
-                        Pin a task
+                        Pin a note
                       </Text>
                     </Pressable>
                   ) : null}
@@ -563,9 +656,10 @@ const styles = StyleSheet.create({
     boxShadow: '0px 4px 14px rgba(0, 0, 0, 0.08)',
   },
   datePillText: {
-    fontFamily: fontFamily.sansSemiBold,
-    fontSize: 14,
-    lineHeight: 19,
+    fontFamily: fontFamily.editorialMedium,
+    fontSize: 14.5,
+    lineHeight: 20,
+    letterSpacing: -0.15,
   },
   stageCard: {
     width: '100%',
@@ -597,29 +691,59 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderRadius: 18,
     minHeight: 150,
-    paddingHorizontal: 14,
-    gap: 10,
+    paddingHorizontal: 16,
+    gap: 6,
   },
   dropzonePin: {
     transform: [{ rotate: '35deg' }],
+    marginBottom: 4,
   },
   dropzoneText: {
-    fontFamily: fontFamily.sansSemiBold,
-    fontSize: 16,
-    lineHeight: 21,
+    fontFamily: fontFamily.editorialItalic,
+    fontSize: 17,
+    lineHeight: 23,
+    textAlign: 'center',
   },
-  notesScroll: {
-    maxHeight: 206,
+  quietHeadline: {
+    fontFamily: fontFamily.editorialItalic,
+    fontSize: 16.5,
+    lineHeight: 22,
+    opacity: 0.88,
+    textAlign: 'center',
+  },
+  quietSubline: {
+    fontFamily: fontFamily.sansRegular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    textAlign: 'center',
   },
   notesContent: {
     gap: 10,
     paddingTop: 5,
-    paddingBottom: 2,
+    paddingBottom: 4,
   },
   noteCard: {
     flexDirection: 'row',
     borderRadius: 8,
     boxShadow: '0px 2px 6px rgba(0, 0, 0, 0.08)',
+  },
+  noteCardOverdue: {
+    borderWidth: 1.25,
+    borderColor: peachLightColors.urgencyUrgent,
+  },
+  noteCardDone: {
+    opacity: 0.76,
+  },
+  checkCircleOverdue: {
+    borderColor: peachLightColors.urgencyUrgent,
+    borderWidth: 1.75,
+  },
+  checkCircleDone: {
+    backgroundColor: doneGreen,
+    borderColor: doneGreen,
+  },
+  noteMetaOverdue: {
+    color: peachLightColors.urgencyUrgent,
   },
   listPin: {
     position: 'absolute',
@@ -629,6 +753,21 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 3.5,
     backgroundColor: peachLightColors.urgencyUrgent,
+  },
+  listPinTopperAnchor: {
+    position: 'absolute',
+    top: 0,
+    left: 6,
+    width: 36,
+    height: 10,
+    zIndex: 5,
+  },
+  editorPinTopperAnchor: {
+    position: 'absolute',
+    top: 1,
+    width: 40,
+    height: 10,
+    zIndex: 5,
   },
   checkArea: {
     alignItems: 'center',

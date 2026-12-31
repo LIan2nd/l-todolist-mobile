@@ -19,13 +19,85 @@ enum class WidgetUrgency(val wire: String) {
   }
 }
 
+enum class WidgetSeason(val wire: String) {
+  SPRING("spring"),
+  SUMMER("summer"),
+  AUTUMN("autumn"),
+  WINTER("winter");
+
+  companion object {
+    fun forMonth(monthOneBased: Int): WidgetSeason = when (monthOneBased) {
+      3, 4, 5 -> SPRING
+      6, 7, 8 -> SUMMER
+      9, 10, 11 -> AUTUMN
+      else -> WINTER
+    }
+
+    fun forDate(calendar: java.util.Calendar = java.util.Calendar.getInstance()): WidgetSeason {
+      return forMonth(calendar.get(java.util.Calendar.MONTH) + 1)
+    }
+  }
+}
+
 enum class WidgetThemePreference(val wire: String) {
   PEACH_SYSTEM("peach-system"),
   PEACH_LIGHT("peach-light"),
   PEACH_DARK("peach-dark"),
   MINT_SYSTEM("mint-system"),
   MINT_LIGHT("mint-light"),
-  MINT_DARK("mint-dark");
+  MINT_DARK("mint-dark"),
+  SEASONAL_SYSTEM("seasonal-system"),
+  SEASONAL_LIGHT("seasonal-light"),
+  SEASONAL_DARK("seasonal-dark"),
+  SPRING_SYSTEM("spring-system"),
+  SPRING_LIGHT("spring-light"),
+  SPRING_DARK("spring-dark"),
+  SUMMER_SYSTEM("summer-system"),
+  SUMMER_LIGHT("summer-light"),
+  SUMMER_DARK("summer-dark"),
+  AUTUMN_SYSTEM("autumn-system"),
+  AUTUMN_LIGHT("autumn-light"),
+  AUTUMN_DARK("autumn-dark"),
+  WINTER_SYSTEM("winter-system"),
+  WINTER_LIGHT("winter-light"),
+  WINTER_DARK("winter-dark");
+
+  fun resolvedConcrete(calendar: java.util.Calendar = java.util.Calendar.getInstance()): WidgetThemePreference {
+    val season = when (this) {
+      SEASONAL_SYSTEM, SEASONAL_LIGHT, SEASONAL_DARK -> WidgetSeason.forDate(calendar)
+      else -> return this
+    }
+    return when (this) {
+      SEASONAL_LIGHT -> when (season) {
+        WidgetSeason.SPRING -> SPRING_LIGHT
+        WidgetSeason.SUMMER -> SUMMER_LIGHT
+        WidgetSeason.AUTUMN -> AUTUMN_LIGHT
+        WidgetSeason.WINTER -> WINTER_LIGHT
+      }
+      SEASONAL_DARK -> when (season) {
+        WidgetSeason.SPRING -> SPRING_DARK
+        WidgetSeason.SUMMER -> SUMMER_DARK
+        WidgetSeason.AUTUMN -> AUTUMN_DARK
+        WidgetSeason.WINTER -> WINTER_DARK
+      }
+      else -> when (season) {
+        WidgetSeason.SPRING -> SPRING_SYSTEM
+        WidgetSeason.SUMMER -> SUMMER_SYSTEM
+        WidgetSeason.AUTUMN -> AUTUMN_SYSTEM
+        WidgetSeason.WINTER -> WINTER_SYSTEM
+      }
+    }
+  }
+
+  fun resolvedSeason(calendar: java.util.Calendar = java.util.Calendar.getInstance()): WidgetSeason? {
+    return when (resolvedConcrete(calendar)) {
+      SPRING_SYSTEM, SPRING_LIGHT, SPRING_DARK -> WidgetSeason.SPRING
+      SUMMER_SYSTEM, SUMMER_LIGHT, SUMMER_DARK -> WidgetSeason.SUMMER
+      AUTUMN_SYSTEM, AUTUMN_LIGHT, AUTUMN_DARK -> WidgetSeason.AUTUMN
+      WINTER_SYSTEM, WINTER_LIGHT, WINTER_DARK -> WidgetSeason.WINTER
+      else -> null
+    }
+  }
 
   companion object {
     fun fromWire(value: String?): WidgetThemePreference {
@@ -38,6 +110,21 @@ enum class WidgetThemePreference(val wire: String) {
         "peach-dark" -> PEACH_DARK
         "mint-light" -> MINT_LIGHT
         "mint-dark" -> MINT_DARK
+        "seasonal-system" -> SEASONAL_SYSTEM
+        "seasonal-light" -> SEASONAL_LIGHT
+        "seasonal-dark" -> SEASONAL_DARK
+        "spring-system" -> SPRING_SYSTEM
+        "spring-light" -> SPRING_LIGHT
+        "spring-dark" -> SPRING_DARK
+        "summer-system" -> SUMMER_SYSTEM
+        "summer-light" -> SUMMER_LIGHT
+        "summer-dark" -> SUMMER_DARK
+        "autumn-system" -> AUTUMN_SYSTEM
+        "autumn-light" -> AUTUMN_LIGHT
+        "autumn-dark" -> AUTUMN_DARK
+        "winter-system" -> WINTER_SYSTEM
+        "winter-light" -> WINTER_LIGHT
+        "winter-dark" -> WINTER_DARK
         else -> PEACH_SYSTEM
       }
     }
@@ -51,6 +138,8 @@ data class WidgetTodoItem(
   val dueAt: Long?,
   val orderKey: Double,
   val noteColor: String? = null,
+  val isCompleted: Boolean = false,
+  val completedAt: Long? = null,
 )
 
 data class WidgetSnapshot(
@@ -97,6 +186,14 @@ sealed interface PendingWidgetAction {
     val noteColor: String? = null,
   ) : PendingWidgetAction {
     override val type: String = "update"
+  }
+
+  data class Uncomplete(
+    override val actionId: String,
+    override val todoId: String,
+    val updatedAt: Long,
+  ) : PendingWidgetAction {
+    override val type: String = "uncomplete"
   }
 
   data class Delete(
@@ -231,6 +328,17 @@ object WidgetJsonCodec {
                 )
               )
             }
+            "uncomplete" -> {
+              val updatedAt = obj.optLong("updatedAt", 0L)
+              if (updatedAt <= 0L) continue
+              add(
+                PendingWidgetAction.Uncomplete(
+                  actionId = actionId,
+                  todoId = todoId,
+                  updatedAt = updatedAt,
+                )
+              )
+            }
             "delete" -> {
               val deletedAt = obj.optLong("deletedAt", 0L)
               if (deletedAt <= 0L) continue
@@ -287,6 +395,9 @@ object WidgetJsonCodec {
           } else {
             obj.put("noteColor", JSONObject.NULL)
           }
+          obj.put("updatedAt", action.updatedAt)
+        }
+        is PendingWidgetAction.Uncomplete -> {
           obj.put("updatedAt", action.updatedAt)
         }
         is PendingWidgetAction.Delete -> {

@@ -131,6 +131,17 @@ export function parsePendingWidgetActions(rawJson: string): PendingWidgetAction[
       continue;
     }
 
+    if (record.type === 'uncomplete') {
+      const todoId = typeof record.todoId === 'string' ? record.todoId.trim() : '';
+      const updatedAt = typeof record.updatedAt === 'number' && Number.isFinite(record.updatedAt) && record.updatedAt > 0
+        ? record.updatedAt
+        : null;
+      if (todoId.length === 0 || updatedAt === null) continue;
+      seenIds.add(actionId);
+      actions.push({ actionId, type: 'uncomplete', todoId, updatedAt });
+      continue;
+    }
+
     if (record.type === 'delete') {
       const todoId = typeof record.todoId === 'string' ? record.todoId.trim() : '';
       const deletedAt = typeof record.deletedAt === 'number' && Number.isFinite(record.deletedAt) && record.deletedAt > 0

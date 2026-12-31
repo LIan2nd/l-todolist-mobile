@@ -1,7 +1,9 @@
 export type NoteColor = 'yellow' | 'mint' | 'blue' | 'pink';
 export type UrgencyLevel = 'normal' | 'high' | 'urgent';
 
-export type ThemeFamily = 'peach' | 'mint';
+export type SeasonId = 'spring' | 'summer' | 'autumn' | 'winter';
+export type ConcreteThemeFamily = 'peach' | 'mint' | SeasonId;
+export type ThemeFamily = ConcreteThemeFamily | 'seasonal';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ThemePreference = `${ThemeFamily}-${ThemeMode}`;
 

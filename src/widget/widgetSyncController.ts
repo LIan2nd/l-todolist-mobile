@@ -27,6 +27,11 @@ function applyPendingAction(repository: TodoRepository, action: PendingWidgetAct
     return;
   }
 
+  if (action.type === 'uncomplete') {
+    repository.uncompleteTodo(action.todoId, action.updatedAt);
+    return;
+  }
+
   if (action.type === 'update') {
     repository.updateFromWidget({
       id: action.todoId,

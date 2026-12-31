@@ -47,6 +47,12 @@ export type PendingWidgetAction =
     }
   | {
       actionId: string;
+      type: 'uncomplete';
+      todoId: string;
+      updatedAt: number;
+    }
+  | {
+      actionId: string;
       type: 'delete';
       todoId: string;
       deletedAt: number;

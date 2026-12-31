@@ -27,6 +27,7 @@ import { CalendarMonthYearPicker } from './CalendarMonthYearPicker.tsx';
 import { DayStickyNoteOverlay } from './DayStickyNoteOverlay.tsx';
 import { TearOffMonthSheet } from './TearOffMonthSheet.tsx';
 import { calendarEaseOut } from './calendarMotion.ts';
+import { SeasonalAtmosphere } from '../seasonal/SeasonalEnvironment.tsx';
 
 interface ModeProps {
   request: CalendarRequest;
@@ -56,13 +57,14 @@ function sanitizeOverlay(
 }
 
 export function TearOffCalendarMode({ request, onClose }: ModeProps) {
-  const { colors } = useAppTheme();
+  const { colors, season, isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const active = useTodoStore((state) => state.activeTodos);
   const completed = useTodoStore((state) => state.completedTodos);
   const [now, setNow] = useState(() => new Date());
+  const [clockMs, setClockMs] = useState(() => Date.now());
   const days = useMemo(() => groupDeadlines([...active, ...completed]), [active, completed]);
   const today = dateKey(now);
 
@@ -190,6 +192,19 @@ export function TearOffCalendarMode({ request, onClose }: ModeProps) {
   }, [now]);
 
   useEffect(() => {
+    // Deadlines pass minute by minute; keep overdue marks honest without waiting for midnight.
+    const tick = () => setClockMs(Date.now());
+    const timer = setInterval(tick, 60_000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') tick();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (pickerVisible) requestClosePicker();
       else if (overlayVisible) requestCloseOverlay();
@@ -284,10 +299,12 @@ export function TearOffCalendarMode({ request, onClose }: ModeProps) {
           backgroundColor: colors.bgCanvas,
           paddingTop: insets.top,
           paddingBottom: insets.bottom + 6,
+          overflow: 'hidden',
         },
         modeAnimatedStyle,
       ]}
     >
+      <SeasonalAtmosphere season={season} isDark={isDark} colors={colors} active={!isSheetFrosted && !closingMode} />
       <View style={[styles.content, height < 730 && styles.compact]}>
         <Pressable
           accessibilityRole="button"
@@ -323,6 +340,7 @@ export function TearOffCalendarMode({ request, onClose }: ModeProps) {
             transitionDir={viewState.transitionDir}
             transitionSeq={viewState.transitionSeq}
             frosted={isSheetFrosted}
+            nowMs={clockMs}
             today={today}
             days={days}
             onMove={move}

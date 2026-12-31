@@ -71,24 +71,29 @@ class TearOffCalendarWidgetProvider : AppWidgetProvider() {
       val snapshot = WidgetStorage.calendarSnapshot(context)
       val today = Calendar.getInstance(Locale.US).dateKey()
       val current = CalendarMonth.parse(today)
-      val dark = when (snapshot.theme) {
-        WidgetThemePreference.MINT_DARK, WidgetThemePreference.PEACH_DARK -> true
-        WidgetThemePreference.MINT_LIGHT, WidgetThemePreference.PEACH_LIGHT -> false
+      val concrete = snapshot.theme.resolvedConcrete()
+      val dark = when {
+        concrete.wire.endsWith("-dark") -> true
+        concrete.wire.endsWith("-light") -> false
         else -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
       }
-      val palette = WidgetThemePalette.forPreference(snapshot.theme)
-      val mint = snapshot.theme.wire.startsWith("mint")
-      val banner = when {
-        mint && dark -> R.drawable.calendar_mint_dark
-        mint -> R.drawable.calendar_mint_light
-        dark -> R.drawable.calendar_peach_dark
-        else -> R.drawable.calendar_peach_light
+      val palette = WidgetThemePalette.forPreference(concrete)
+      val family = concrete.wire.substringBefore("-")
+      val banner = when (family) {
+        "mint" -> if (dark) R.drawable.calendar_mint_dark else R.drawable.calendar_mint_light
+        "spring" -> if (dark) R.drawable.calendar_spring_dark else R.drawable.calendar_spring_light
+        "summer" -> if (dark) R.drawable.calendar_summer_dark else R.drawable.calendar_summer_light
+        "autumn" -> if (dark) R.drawable.calendar_autumn_dark else R.drawable.calendar_autumn_light
+        "winter" -> if (dark) R.drawable.calendar_winter_dark else R.drawable.calendar_winter_light
+        else -> if (dark) R.drawable.calendar_peach_dark else R.drawable.calendar_peach_light
       }
-      val flower = when {
-        mint && dark -> R.drawable.calendar_flower_mint_dark
-        mint -> R.drawable.calendar_flower_mint_light
-        dark -> R.drawable.calendar_flower_peach_dark
-        else -> R.drawable.calendar_flower_peach_light
+      val flower = when (family) {
+        "mint" -> if (dark) R.drawable.calendar_flower_mint_dark else R.drawable.calendar_flower_mint_light
+        "spring" -> if (dark) R.drawable.calendar_flower_spring_dark else R.drawable.calendar_flower_spring_light
+        "summer" -> if (dark) R.drawable.calendar_flower_summer_dark else R.drawable.calendar_flower_summer_light
+        "autumn" -> if (dark) R.drawable.calendar_flower_autumn_dark else R.drawable.calendar_flower_autumn_light
+        "winter" -> if (dark) R.drawable.calendar_flower_winter_dark else R.drawable.calendar_flower_winter_light
+        else -> if (dark) R.drawable.calendar_flower_peach_dark else R.drawable.calendar_flower_peach_light
       }
       ids.forEach { id ->
         val month = displayed(context, id, current)
@@ -121,6 +126,17 @@ private class CalendarViews(private val context: Context, private val id: Int) {
     return PendingIntent.getActivity(context, id, intent, FLAGS)
   }
 
+  private fun describe(cell: CalendarCell, nowMs: Long): String {
+    val active = cell.pins.filter { !it.isCompleted }
+    val overdue = active.count { item -> item.dueAt?.let { nowMs > it } == true }
+    val done = cell.pins.size - active.size
+    return buildString {
+      append(cell.date).append(", ").append(active.size).append(" pinned")
+      if (overdue > 0) append(", ").append(overdue).append(" overdue")
+      if (done > 0) append(", ").append(done).append(" done")
+    }
+  }
+
   private fun popup(date: String, compose: Boolean = false): PendingIntent {
     val intent = Intent(context, CalendarDayPopupActivity::class.java)
       .setAction("com.dailytodo.app.CALENDAR_POPUP.$id.$date.$compose")
@@ -138,7 +154,7 @@ private class CalendarViews(private val context: Context, private val id: Int) {
     val day = Calendar.getInstance(Locale.US).apply {
       set(month.year, month.month - 1, focus.takeLast(2).toInt())
     }
-    val count = cells.filter { it.date.startsWith(month.key) }.sumOf { it.pins.size }
+    val count = cells.filter { it.date.startsWith(month.key) }.sumOf { cell -> cell.pins.count { !it.isCompleted } }
     val views = RemoteViews(context.packageName, R.layout.tear_off_calendar)
     with(views) {
       // One UI can retain the previous root background while reapplying updated text colors.
@@ -157,7 +173,8 @@ private class CalendarViews(private val context: Context, private val id: Int) {
       setImageViewResource(R.id.calendar_flower, flower)
       setTextViewText(R.id.calendar_month, "%tb %tY".format(Locale.US, day, day).uppercase(Locale.US))
       setTextViewText(R.id.calendar_number, focus.takeLast(2))
-      setTextViewText(R.id.calendar_summary, "%ta".format(Locale.US, day) + "\n$count pinned")
+      val status = if (count == 0) "Clear" else "$count open"
+      setTextViewText(R.id.calendar_summary, "%ta".format(Locale.US, day) + "\n$status")
       setViewVisibility(R.id.calendar_today, if (current) View.GONE else View.VISIBLE)
       setOnClickPendingIntent(R.id.calendar_root, open(focus, monthOnly = true))
       setOnClickPendingIntent(R.id.calendar_previous, navigate(-1))
@@ -166,13 +183,14 @@ private class CalendarViews(private val context: Context, private val id: Int) {
       setOnClickPendingIntent(R.id.calendar_add, popup(today, compose = true))
     }
     val painter = CalendarCellPainter(context, palette)
+    val nowMs = System.currentTimeMillis()
     val rows = intArrayOf(R.id.week1, R.id.week2, R.id.week3, R.id.week4, R.id.week5, R.id.week6)
     rows.forEach { views.removeAllViews(it) }
     cells.forEachIndexed { index, cell ->
       val view = RemoteViews(context.packageName, R.layout.calendar_cell)
-      val bitmap = painter.draw(cell, cell.date == today, cell.date.startsWith(month.key))
+      val bitmap = painter.draw(cell, cell.date == today, cell.date.startsWith(month.key), nowMs)
       view.setImageViewBitmap(R.id.calendar_cell, bitmap)
-      view.setContentDescription(R.id.calendar_cell, "${cell.date}, ${cell.pins.size} pinned")
+      view.setContentDescription(R.id.calendar_cell, describe(cell, nowMs))
       view.setOnClickPendingIntent(
         R.id.calendar_cell,
         popup(cell.date, compose = false),

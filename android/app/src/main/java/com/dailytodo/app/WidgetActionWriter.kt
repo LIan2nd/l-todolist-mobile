@@ -26,6 +26,12 @@ internal fun TodoUndoStore.applyWidgetAction(action: PendingWidgetAction) = tran
         updatedAt = maxOf(current.updatedAt, action.completedAt),
       ))
     }
+    is PendingWidgetAction.Uncomplete -> if (current != null && current.isCompleted) {
+      saveTodo(current.copy(
+        isCompleted = false, completedAt = null,
+        updatedAt = maxOf(current.updatedAt, action.updatedAt),
+      ))
+    }
     is PendingWidgetAction.Delete -> if (current != null) deleteTodo(current.id)
   }
   Unit

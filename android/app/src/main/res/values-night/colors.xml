@@ -26,4 +26,60 @@
   <color name="widget_mint_system_urgency_normal">#86A994</color>
   <color name="widget_mint_system_urgency_high">#EDB15E</color>
   <color name="widget_mint_system_urgency_urgent">#EF827B</color>
+
+  <!-- Spring System (Dark mode override) -->
+  <color name="widget_spring_system_bg_canvas">#231920</color>
+  <color name="widget_spring_system_bg_subtle">#3D2A37</color>
+  <color name="widget_spring_system_text_primary">#FDEFF4</color>
+  <color name="widget_spring_system_text_secondary">#D8B4C2</color>
+  <color name="widget_spring_system_text_muted">#A88393</color>
+  <color name="widget_spring_system_hairline">#45303E</color>
+  <color name="widget_spring_system_input_border_idle">#825F6E</color>
+  <color name="widget_spring_system_accent">#F097B5</color>
+  <color name="widget_spring_system_accent_soft">#4A2F3F</color>
+  <color name="widget_spring_system_urgency_normal">#A88393</color>
+  <color name="widget_spring_system_urgency_high">#F0B464</color>
+  <color name="widget_spring_system_urgency_urgent">#F0828C</color>
+
+  <!-- Summer System (Dark mode override) -->
+  <color name="widget_summer_system_bg_canvas">#14222B</color>
+  <color name="widget_summer_system_bg_subtle">#253D4B</color>
+  <color name="widget_summer_system_text_primary">#EAF6FC</color>
+  <color name="widget_summer_system_text_secondary">#A9C9D9</color>
+  <color name="widget_summer_system_text_muted">#7B9FB2</color>
+  <color name="widget_summer_system_hairline">#2A4554</color>
+  <color name="widget_summer_system_input_border_idle">#54788C</color>
+  <color name="widget_summer_system_accent">#6EC3E6</color>
+  <color name="widget_summer_system_accent_soft">#244354</color>
+  <color name="widget_summer_system_urgency_normal">#7B9FB2</color>
+  <color name="widget_summer_system_urgency_high">#F2BD5C</color>
+  <color name="widget_summer_system_urgency_urgent">#EF8480</color>
+
+  <!-- Autumn System (Dark mode override) -->
+  <color name="widget_autumn_system_bg_canvas">#251B14</color>
+  <color name="widget_autumn_system_bg_subtle">#422F22</color>
+  <color name="widget_autumn_system_text_primary">#FBF0E2</color>
+  <color name="widget_autumn_system_text_secondary">#D5B79B</color>
+  <color name="widget_autumn_system_text_muted">#A6866A</color>
+  <color name="widget_autumn_system_hairline">#473325</color>
+  <color name="widget_autumn_system_input_border_idle">#82634A</color>
+  <color name="widget_autumn_system_accent">#E88D55</color>
+  <color name="widget_autumn_system_accent_soft">#4E3422</color>
+  <color name="widget_autumn_system_urgency_normal">#A6866A</color>
+  <color name="widget_autumn_system_urgency_high">#F0B254</color>
+  <color name="widget_autumn_system_urgency_urgent">#EE7E6E</color>
+
+  <!-- Winter System (Dark mode override) -->
+  <color name="widget_winter_system_bg_canvas">#141B26</color>
+  <color name="widget_winter_system_bg_subtle">#263347</color>
+  <color name="widget_winter_system_text_primary">#EDF3FC</color>
+  <color name="widget_winter_system_text_secondary">#ADC0D9</color>
+  <color name="widget_winter_system_text_muted">#7E94B0</color>
+  <color name="widget_winter_system_hairline">#2B3A50</color>
+  <color name="widget_winter_system_input_border_idle">#576D8A</color>
+  <color name="widget_winter_system_accent">#85B4E8</color>
+  <color name="widget_winter_system_accent_soft">#293B54</color>
+  <color name="widget_winter_system_urgency_normal">#7E94B0</color>
+  <color name="widget_winter_system_urgency_high">#EEB45E</color>
+  <color name="widget_winter_system_urgency_urgent">#EE828A</color>
 </resources>

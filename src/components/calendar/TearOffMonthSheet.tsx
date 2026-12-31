@@ -1,10 +1,10 @@
 import { ChevronDown } from 'lucide-react-native';
-import { memo, useCallback, useEffect, useMemo, useRef, type ComponentProps } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   Extrapolation,
-  ReduceMotion,
   cubicBezier,
   interpolate,
   useAnimatedStyle,
@@ -18,10 +18,11 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { fontFamily, radii, type ThemeColors } from '../../theme/tokens.ts';
 import { useAppTheme } from '../../theme/useAppTheme.ts';
-import type { TodoItem } from '../../types/todo.ts';
+import type { SeasonId, TodoItem } from '../../types/todo.ts';
 import { dateKey, monthGrid, months, shiftMonth, weekdays } from '../../utils/calendarGrid.ts';
 import { CalendarDayCell } from './CalendarDayCell.tsx';
 import { calendarEaseOut, returnSheet } from './calendarMotion.ts';
+import { SeasonalTearCascade } from '../seasonal/SeasonalEnvironment.tsx';
 
 interface TearOffMonthSheetProps {
   selected: Date;
@@ -29,6 +30,7 @@ interface TearOffMonthSheetProps {
   transitionDir: -1 | 0 | 1;
   transitionSeq: number;
   frosted: boolean;
+  nowMs: number;
   today: string;
   days: Map<string, TodoItem[]>;
   onSelect(date: Date): void;
@@ -40,8 +42,11 @@ interface PaperProps {
   patternId: string;
   sheetDate: Date;
   today: string;
+  nowMs: number;
   days: Map<string, TodoItem[]>;
   colors: ThemeColors;
+  season: SeasonId | null;
+  isDark: boolean;
   frosted: boolean;
   reduced: boolean;
   gridAnimatedStyle?: ComponentProps<typeof Animated.View>['style'];
@@ -50,6 +55,7 @@ interface PaperProps {
 }
 
 const WEEK_STARTS = [0, 7, 14, 21, 28, 35] as const;
+const EMPTY_TODOS: TodoItem[] = [];
 const FROST_EASE = cubicBezier(0.23, 1, 0.32, 1);
 
 function project(velocity: number, decelerationRate = 0.996): number {
@@ -57,7 +63,7 @@ function project(velocity: number, decelerationRate = 0.996): number {
   return ((velocity / 1000) * decelerationRate) / (1 - decelerationRate);
 }
 
-function PerforationDots({ id, color }: { id: string; color: string }) {
+const PerforationDots = memo(function PerforationDots({ id, color }: { id: string; color: string }) {
   return (
     <View style={styles.perforationWrap} pointerEvents="none">
       <Svg width="100%" height={6}>
@@ -70,14 +76,17 @@ function PerforationDots({ id, color }: { id: string; color: string }) {
       </Svg>
     </View>
   );
-}
+});
 
 const Paper = memo(function Paper({
   patternId,
   sheetDate,
   today,
+  nowMs,
   days,
   colors,
+  season,
+  isDark,
   frosted,
   reduced,
   gridAnimatedStyle,
@@ -88,10 +97,11 @@ const Paper = memo(function Paper({
   const month = sheetDate.getMonth();
   const year = sheetDate.getFullYear();
   const selectedKey = dateKey(sheetDate);
-  const cells = useMemo(() => monthGrid(sheetDate), [sheetDate]);
+  const cells = useMemo(() => monthGrid(new Date(year, month, 1, 12)), [year, month]);
 
   return (
-    <View style={[styles.paper, { backgroundColor: colors.bgSurface }]}>
+    // Reuse the painted grid while the sheet moves or particles drift behind it.
+    <View renderToHardwareTextureAndroid style={[styles.paper, { backgroundColor: colors.bgSurface }]}>
       <PerforationDots id={patternId} color={colors.inputBorderIdle} />
       <Animated.View
         pointerEvents={frosted ? 'none' : 'auto'}
@@ -149,18 +159,22 @@ const Paper = memo(function Paper({
         <Animated.View style={[styles.gridArea, gridAnimatedStyle]}>
           {WEEK_STARTS.map((start) => (
             <View key={start} style={styles.week}>
-              {cells.slice(start, start + 7).map((date) => {
+              {cells.slice(start, start + 7).map((date, offset) => {
                 const key = dateKey(date);
+                const todos = days.get(key) ?? EMPTY_TODOS;
                 return (
                   <CalendarDayCell
-                    key={key}
+                    key={start + offset}
                     date={date}
                     today={key === today}
                     selected={key === selectedKey}
                     muted={month !== date.getMonth()}
                     past={key < today}
+                    nowMs={todos.length ? nowMs : 0}
                     colors={colors}
-                    todos={days.get(key) ?? []}
+                    season={season}
+                    isDark={isDark}
+                    todos={todos}
                     onPress={onSelect}
                   />
                 );
@@ -179,6 +193,7 @@ export function TearOffMonthSheet({
   transitionDir,
   transitionSeq,
   frosted,
+  nowMs,
   today,
   days,
   onSelect,
@@ -186,8 +201,9 @@ export function TearOffMonthSheet({
   onOpenPicker,
 }: TearOffMonthSheetProps) {
   const { height } = useWindowDimensions();
-  const { colors } = useAppTheme();
+  const { colors, season, isDark } = useAppTheme();
   const reduced = useReducedMotion();
+  const [tearSeq, setTearSeq] = useState(0);
 
   const next = useMemo(() => shiftMonth(selected, 1), [selected]);
   const slot0Date = slot === 0 ? selected : next;
@@ -207,6 +223,10 @@ export function TearOffMonthSheet({
 
   const latestAdvanceRef = useRef<() => void>(() => {});
   latestAdvanceRef.current = () => onMove(next, { torn: true });
+
+  const startTearCascade = useCallback(() => {
+    if (season) setTearSeq((value) => value + 1);
+  }, [season]);
 
   const commitTear = useCallback(() => {
     latestAdvanceRef.current();
@@ -271,36 +291,24 @@ export function TearOffMonthSheet({
 
           if (shouldTear) {
             if (reduced) {
+              scheduleOnRN(startTearCascade);
               scheduleOnRN(commitTear);
               return;
             }
             falling.set(true);
+            scheduleOnRN(startTearCascade);
             const targetY = deckHeightSV.get() + 90;
             const driftDir = ax.get() > 10 ? 1 : -1;
             const targetX = ax.get() + driftDir * 54;
-            ax.set(
-              withSpring(targetX, {
-                duration: 280,
-                dampingRatio: 1,
-                velocity: event.velocityX,
-                overshootClamping: true,
-                reduceMotion: ReduceMotion.System,
-              }),
-            );
+            const remaining = Math.max(60, targetY - currentY);
+            const speed = Math.max(event.velocityY, 1050);
+            const duration = Math.min(200, Math.max(110, Math.round((remaining / speed) * 1000)));
+            const easing = event.velocityY > 900 ? Easing.out(Easing.quad) : Easing.in(Easing.quad);
+            ax.set(withTiming(targetX, { duration, easing }));
             ay.set(
-              withSpring(
-                targetY,
-                {
-                  duration: 280,
-                  dampingRatio: 1,
-                  velocity: Math.max(event.velocityY, 260),
-                  overshootClamping: true,
-                  reduceMotion: ReduceMotion.System,
-                },
-                (finished) => {
-                  if (finished) scheduleOnRN(commitTear);
-                },
-              ),
+              withTiming(targetY, { duration, easing }, (finished) => {
+                if (finished) scheduleOnRN(commitTear);
+              }),
             );
           } else {
             ax.set(
@@ -317,7 +325,7 @@ export function TearOffMonthSheet({
             );
           }
         }),
-    [activeSlotSV, commitTear, contextX, contextY, deckHeightSV, falling, frosted, reduced, x0, x1, y0, y1],
+    [activeSlotSV, commitTear, contextX, contextY, deckHeightSV, falling, frosted, reduced, startTearCascade, x0, x1, y0, y1],
   );
 
   const slot0Style = useAnimatedStyle(() => {
@@ -408,7 +416,6 @@ export function TearOffMonthSheet({
         />
 
         <Animated.View
-          needsOffscreenAlphaCompositing
           pointerEvents={isSlot0Active ? 'auto' : 'none'}
           importantForAccessibility={isSlot0Active ? 'auto' : 'no-hide-descendants'}
           style={[
@@ -425,8 +432,11 @@ export function TearOffMonthSheet({
             patternId="perf-slot-0"
             sheetDate={slot0Date}
             today={today}
+            nowMs={nowMs}
             days={days}
             colors={colors}
+            season={season}
+            isDark={isDark}
             frosted={isSlot0Active && frosted}
             reduced={reduced}
             gridAnimatedStyle={isSlot0Active ? gridAnimatedStyle : undefined}
@@ -437,7 +447,6 @@ export function TearOffMonthSheet({
         </Animated.View>
 
         <Animated.View
-          needsOffscreenAlphaCompositing
           pointerEvents={!isSlot0Active ? 'auto' : 'none'}
           importantForAccessibility={!isSlot0Active ? 'auto' : 'no-hide-descendants'}
           style={[
@@ -454,8 +463,11 @@ export function TearOffMonthSheet({
             patternId="perf-slot-1"
             sheetDate={slot1Date}
             today={today}
+            nowMs={nowMs}
             days={days}
             colors={colors}
+            season={season}
+            isDark={isDark}
             frosted={!isSlot0Active && frosted}
             reduced={reduced}
             gridAnimatedStyle={!isSlot0Active ? gridAnimatedStyle : undefined}
@@ -464,6 +476,7 @@ export function TearOffMonthSheet({
           />
           <Animated.View pointerEvents="none" style={[styles.backShade, backShade1Style]} />
         </Animated.View>
+        <SeasonalTearCascade season={season} isDark={isDark} trigger={tearSeq} />
       </View>
     </GestureDetector>
   );
@@ -550,13 +563,13 @@ const styles = StyleSheet.create({
   },
   month: {
     fontFamily: fontFamily.editorialMedium,
-    fontSize: 24,
+    fontSize: 24.5,
     lineHeight: 30,
-    letterSpacing: -0.3,
+    letterSpacing: -0.35,
   },
   year: {
-    fontFamily: fontFamily.sansRegular,
-    fontSize: 20,
+    fontFamily: fontFamily.editorialItalic,
+    fontSize: 19.5,
     lineHeight: 26,
   },
   small: { fontFamily: fontFamily.sansSemiBold, fontSize: 10, letterSpacing: 0.65 },

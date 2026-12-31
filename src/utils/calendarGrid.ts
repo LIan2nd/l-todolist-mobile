@@ -5,6 +5,21 @@ export const months = ['January', 'February', 'March', 'April', 'May', 'June',
 export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 export const noteColors: readonly NoteColor[] = ['yellow', 'mint', 'blue', 'pink'];
 
+export type PinTopperVariant = 0 | 1 | 2 | 3;
+
+export function getPinTopperVariant(key: string): PinTopperVariant {
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const bucket = (hash >>> 0) % 10;
+  if (bucket < 3) return 0;
+  if (bucket < 6) return 1;
+  if (bucket < 8) return 2;
+  return 3;
+}
+
 export function colorFor(todo: TodoItem): NoteColor {
   if (todo.noteColor && noteColors.includes(todo.noteColor)) return todo.noteColor;
   return noteColors[todo.id.charCodeAt(todo.id.length - 1) % noteColors.length] ?? 'yellow';

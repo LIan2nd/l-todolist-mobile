@@ -15,7 +15,7 @@
   <string name="widget_deadline_tomorrow">Tomorrow</string>
   <string name="widget_deadline_pick">Pick date &amp; time</string>
   <string name="widget_deadline_clear">Clear</string>
-  <string name="widget_past_deadline_error">Choose a time still ahead.</string>
+  <string name="widget_past_deadline_error">That hour\'s already behind us — pick one still ahead.</string>
   <string name="widget_add_action">Add</string>
   <string name="widget_open_app">Open Daily Todo</string>
   <string name="widget_edit_task">Edit task</string>
@@ -24,10 +24,14 @@
   <string name="widget_confirm_remove_action">Confirm?</string>
   <string name="calendar_name">Daily Todo · Calendar</string>
   <string name="calendar_description">Turn the page and pin tasks to any day.</string>
-  <string name="calendar_popup_pin_task">Pin a task</string>
+  <string name="calendar_popup_pin_task">Pin a little note</string>
+  <string name="calendar_popup_pin_action">Pin a note</string>
+  <string name="calendar_popup_pin_subtext">Tap to jot something down for this day</string>
   <string name="calendar_popup_close">Close</string>
-  <string name="calendar_popup_past_day">This day has passed.</string>
-  <string name="calendar_popup_write_task">Write a task…</string>
+  <string name="calendar_popup_past_day">This page has turned.</string>
+  <string name="calendar_popup_past_subtext">Nothing was pinned here — leave it light.</string>
+  <string name="calendar_popup_write_task">Jot something down for this day…</string>
   <string name="calendar_popup_cancel">Cancel</string>
   <string name="calendar_popup_delete_task">Delete task</string>
+  <string name="calendar_popup_reopen_task">Mark as not done</string>
 </resources>
